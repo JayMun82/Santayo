@@ -619,6 +619,145 @@
     .badge-red { background: #FEE2E2; color: #B91C1C; }
     .badge-slate { background: #F1F5F9; color: #334155; }
 
+    /* ================= 일정 대시보드 · 탑승 멤버 · 공유 ================= */
+    .dday-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      background: #DBEAFE;
+      color: #1D4ED8;
+    }
+    .dday-badge.soon { background: #FEF3C7; color: #B45309; }
+    .dday-badge.today { background: #FEE2E2; color: #B91C1C; }
+    .dday-badge.done { background: #E2E8F0; color: #64748B; }
+
+    .dash-section-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--alpine-dark);
+      margin: 2px 2px 8px;
+    }
+
+    .dash-card {
+      border-left: 4px solid var(--primary);
+    }
+
+    .dash-info {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-sub);
+      line-height: 1.55;
+    }
+
+    .crew-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin: 8px 0;
+      font-size: 12px;
+    }
+
+    .crew-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 5px;
+    }
+
+    .crew-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .crew-chip small { font-weight: 600; color: var(--text-sub); font-size: 11px; }
+    .crew-chip.driver { background: #EFF6FF; border-color: #BFDBFE; color: #1D4ED8; }
+    .crew-empty { font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
+
+    .wp-summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .wp-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #EFF6FF;
+      color: #1D4ED8;
+      border: 1px solid #BFDBFE;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .wp-chip.zero { background: #F8FAFC; color: var(--text-muted); border-color: var(--border); }
+
+    .past-toggle-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: #fff;
+      border: 1px dashed #CBD5E1;
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      margin: 4px 0 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+
+    details.dash-past {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    details.dash-past > summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--text-sub);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    details.dash-past > summary::-webkit-details-marker { display: none; }
+    details.dash-past > summary::before {
+      content: '▶';
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+    details.dash-past[open] > summary::before { content: '▼'; }
+
     .ride-header {
       display: flex;
       justify-content: space-between;
@@ -1231,6 +1370,9 @@
 
     <!-- TAB 3: 내 합차·요청 -->
     <section class="tab-panel" id="tab-my">
+      <!-- 내 일정 대시보드 (다가오는 일정 / 지난 일정) -->
+      <div id="my-dashboard"></div>
+
       <div class="card" style="background:linear-gradient(135deg,#0B2239,#163A5F);color:#fff;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div>
@@ -2219,6 +2361,345 @@
     renderAll();
   }
 
+  /* ================= 5-1. 일정 대시보드 · 탑승 멤버 · 공유 복사 공통 도우미 ================= */
+  const WEEKDAY_KO = ['일', '월', '화', '수', '목', '금', '토'];
+  const SHARE_APP_LINK = 'https://jaymun82.github.io/Santayo/';
+
+  // 오늘 날짜 (KST 기준 YYYY-MM-DD)
+  function getKstTodayStr() {
+    return new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  }
+
+  function parseYmdUtc(dateStr) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr || ''));
+    if (!m) return null;
+    return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+
+  function weekdayOf(dateStr) {
+    const t = parseYmdUtc(dateStr);
+    if (t === null) return '';
+    return WEEKDAY_KO[new Date(t).getUTCDay()] || '';
+  }
+
+  function formatDateWithWeekday(dateStr) {
+    const wd = weekdayOf(dateStr);
+    return wd ? `${dateStr} (${wd})` : (dateStr || '날짜 미정');
+  }
+
+  // D-day 배지: 오늘 / D-N / 종료 / 완료
+  function getDdayInfo(ride) {
+    if (ride && ride.status === 'COMPLETED') return { label: '완료', cls: 'done', diff: null };
+    const d = parseYmdUtc(ride && ride.date);
+    const today = parseYmdUtc(getKstTodayStr());
+    if (d === null || today === null) return { label: '날짜 미정', cls: 'done', diff: null };
+    const diff = Math.round((d - today) / 86400000);
+    if (diff === 0) return { label: '오늘', cls: 'today', diff };
+    if (diff < 0) return { label: '종료', cls: 'done', diff };
+    return { label: `D-${diff}`, cls: diff <= 3 ? 'soon' : 'upcoming', diff };
+  }
+
+  function isRideCompleted(ride) {
+    return Boolean(ride && ride.status === 'COMPLETED');
+  }
+
+  // 날짜가 지났거나(종료) 운전자가 [산행 완료] 처리한 차량
+  function isRidePast(ride) {
+    if (!ride) return false;
+    if (isRideCompleted(ride)) return true;
+    const d = parseYmdUtc(ride.date);
+    const today = parseYmdUtc(getKstTodayStr());
+    if (d === null || today === null) return false;
+    return d < today;
+  }
+
+  function getApprovedRequests(rideId) {
+    return state.requests.filter(q => q.rideId === rideId && q.status === 'APPROVED');
+  }
+
+  function getWaypointBySeq(ride, seq) {
+    return ((ride && ride.waypoints) || []).find(w => Number(w.seq) === Number(seq)) || null;
+  }
+
+  // '장소 · 시간' 형태 (시간이 없으면 장소만)
+  function formatWaypointLabel(wp) {
+    if (!wp) return '';
+    const place = wp.place || '';
+    const time = wp.time || '';
+    return time ? `${place} · ${time}` : place;
+  }
+
+  // 경유지별 확정 탑승 인원 집계
+  function getWaypointCrewCounts(ride) {
+    const approved = getApprovedRequests(ride.rideId);
+    return ((ride && ride.waypoints) || []).map(wp => ({
+      seq: wp.seq,
+      place: wp.place,
+      time: wp.time,
+      count: approved.filter(q => Number(q.waypointSeq) === Number(wp.seq)).length
+    }));
+  }
+
+  function renderWpCountChips(ride) {
+    const counts = getWaypointCrewCounts(ride);
+    if (!counts.length) return '<span class="crew-empty">경유지 없음</span>';
+    return counts.map(c =>
+      `<span class="wp-chip${c.count === 0 ? ' zero' : ''}">${esc(c.place)} <b>${c.count}명</b></span>`
+    ).join('');
+  }
+
+  function wpCountText(ride) {
+    const counts = getWaypointCrewCounts(ride).filter(c => c.count > 0);
+    if (!counts.length) return '확정 탑승자 없음';
+    return counts.map(c => `${c.place} ${c.count}명`).join(' · ');
+  }
+
+  // 합차 탐색 피드용: 확정 동승자 닉네임만 표시 (휴대전화번호 등 개인정보 미포함)
+  function renderExploreCrewNames(ride) {
+    const approved = getApprovedRequests(ride.rideId);
+    const names = approved.map(q => getUserById(q.passengerId).name);
+    if (!names.length) {
+      return `<div class="crew-box" style="margin-bottom:8px;">
+        <div class="crew-title">🧑‍🤝‍🧑 함께 타는 분</div>
+        <div class="crew-empty">확정 동승자 아직 없음</div>
+      </div>`;
+    }
+    return `<div class="crew-box" style="margin-bottom:8px;">
+      <div class="crew-title">🧑‍🤝‍🧑 함께 타는 분 <span style="color:var(--text-sub);font-weight:700;">(${names.length}명)</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;">${names.map(n => `<span class="crew-chip">🥾 ${esc(n)}</span>`).join('')}</div>
+    </div>`;
+  }
+
+  // 운전자 + 모든 확정 동승자(각자 탑승 경유지·시간) + 경유지별 확정 인원 요약
+  // → 탑승 확정 후 / 내 일정 대시보드 / 운전자 화면에서 사용
+  function renderRideCrewBox(ride) {
+    const driver = getUserById(ride.driverId);
+    const approved = getApprovedRequests(ride.rideId);
+    const firstWp = ((ride && ride.waypoints) || [])[0] || null;
+    const driverWpLabel = formatWaypointLabel(firstWp);
+
+    const passengerChips = approved.map(q => {
+      const p = getUserById(q.passengerId);
+      const wp = getWaypointBySeq(ride, q.waypointSeq);
+      const wpLabel = formatWaypointLabel(wp);
+      return `<span class="crew-chip">🥾 ${esc(p.name)}${wpLabel ? ` <small>(${esc(wpLabel)})</small>` : ''}</span>`;
+    }).join('');
+
+    return `
+      <div class="crew-box">
+        <div class="crew-title">👥 함께 타는 분 <span style="color:var(--text-sub);font-weight:700;">(확정 ${approved.length}/${ride.totalSeats}명)</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;">
+          <span class="crew-chip driver">🚗 ${esc(driver.name)} <small>운전자${driverWpLabel ? ` · ${esc(driverWpLabel)}` : ''}</small></span>
+          ${passengerChips || '<span class="crew-empty">확정 동승자 아직 없음</span>'}
+        </div>
+        <div class="wp-summary">
+          <span style="font-size:11.5px;font-weight:800;color:var(--primary);">📍 경유지별 확정 탑승</span>
+          ${renderWpCountChips(ride)}
+        </div>
+      </div>
+    `;
+  }
+
+  // 단톡방 공유용 텍스트 (산 이름, 날짜·요일, 출발 시간, 경유지, 1인 정산금, 잔여 좌석, 링크)
+  function buildShareText(ride) {
+    const approved = getApprovedRequests(ride.rideId);
+    const totalSeats = Number(ride.totalSeats) || 0;
+    const remaining = Math.max(totalSeats - approved.length, 0);
+    const wps = (ride && ride.waypoints) || [];
+    const first = wps[0];
+    const startTime = (first && first.time) ? first.time : '미정';
+    const wpText = wps.length
+      ? wps.map(wp => `${wp.seq}차${wp.time ? ' ' + wp.time : ''} ${wp.place}`).join(' → ')
+      : '미정';
+    const lines = [
+      `⛰️ 산타요 합차 · ${ride.mountainName}${ride.category ? ` (${ride.category})` : ''}`,
+      `📅 ${formatDateWithWeekday(ride.date)}`,
+      `⏰ 출발 ${startTime}`,
+      `📍 경유지: ${wpText}`,
+      `💰 1인 정산금 ${(Number(ride.fare) || 0).toLocaleString()}원 (Zone ${ride.zone})`,
+      `🪑 잔여 좌석 ${remaining}석 / 총 ${totalSeats}석`,
+      `👉 합차 신청하기: ${SHARE_APP_LINK}`
+    ];
+    if (isRideCompleted(ride)) lines.splice(1, 0, '✅ 산행 완료된 일정');
+    else if (isRidePast(ride)) lines.splice(1, 0, '⌛ 종료된 일정');
+    return lines.join('\n');
+  }
+
+  // 클립보드 복사 폴백 (navigator.clipboard 미지원·권한 거부 환경)
+  function legacyCopyText(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.left = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function copyTextToClipboard(text) {
+    return new Promise((resolve) => {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text)
+          .then(() => resolve(true))
+          .catch(() => resolve(legacyCopyText(text)));
+      } else {
+        resolve(legacyCopyText(text));
+      }
+    });
+  }
+
+  function shareRide(rideId) {
+    const ride = state.rides.find(r => r.rideId === rideId);
+    if (!ride) return;
+    const text = buildShareText(ride);
+    copyTextToClipboard(text).then((ok) => {
+      if (ok) showToast('공유 문구가 복사되었습니다. 카톡방·밴드에 바로 붙여넣으세요!');
+      else showToast('복사에 실패했습니다. 브라우저의 클립보드 권한을 확인해 주세요.');
+    });
+  }
+
+  // 운전자 전용: 산행 완료 처리 / 완료 취소
+  function completeRide(rideId) {
+    const ride = state.rides.find(r => r.rideId === rideId);
+    if (!ride || !assertMyRide(ride)) return;
+    ride.status = 'COMPLETED';
+    ride.completedAt = new Date().toISOString();
+    renderAll();
+    showToast(`${ride.mountainName} 산행을 완료 처리했습니다. [지난 일정]으로 옮겨졌습니다.`);
+  }
+
+  function reopenRide(rideId) {
+    const ride = state.rides.find(r => r.rideId === rideId);
+    if (!ride || !assertMyRide(ride)) return;
+    delete ride.status;
+    delete ride.completedAt;
+    renderAll();
+    showToast(`${ride.mountainName} 산행 완료를 취소했습니다. 다시 모집 일정으로 표시됩니다.`);
+  }
+
+  /* ================= 5-2. 내 일정 대시보드 (#tab-my 최상단) ================= */
+  let myDashPastOpen = false;
+  let explorePastOpen = false;
+
+  function onMyDashPastToggle(open) {
+    myDashPastOpen = Boolean(open);
+  }
+
+  function toggleExplorePast() {
+    explorePastOpen = !explorePastOpen;
+    renderExplore();
+  }
+
+  function renderMyDashboard() {
+    const el = document.getElementById('my-dashboard');
+    if (!el) return;
+    const user = getCurrentUser();
+
+    if (!user || user.userId === 'GUEST') {
+      el.innerHTML = `<div class="card" style="text-align:center;color:var(--text-sub);font-size:12.5px;padding:18px;">
+        🔐 로그인하면 <b>내 일정 대시보드</b>에서 다가오는 합차 일정과 함께 타는 분을 한눈에 볼 수 있습니다.
+      </div>`;
+      return;
+    }
+
+    // 내가 운전자이거나, 탑승 확정(APPROVED)된 합차 일정만 모은다.
+    const myItems = state.rides.map(ride => {
+      const isDriver = ride.driverId === user.userId;
+      const myReq = state.requests.find(q =>
+        q.rideId === ride.rideId && q.passengerId === user.userId && q.status === 'APPROVED');
+      if (!isDriver && !myReq) return null;
+      return { ride, isDriver, myReq };
+    }).filter(Boolean);
+
+    const sortAsc = (a, b) => String(a.ride.date || '').localeCompare(String(b.ride.date || ''));
+    const sortDesc = (a, b) => sortAsc(b, a);
+    const upcoming = myItems.filter(it => !isRidePast(it.ride)).sort(sortAsc);
+    const past = myItems.filter(it => isRidePast(it.ride)).sort(sortDesc);
+
+    const cardHtml = (it) => {
+      const ride = it.ride;
+      const dd = getDdayInfo(ride);
+      const approved = getApprovedRequests(ride.rideId);
+      const totalSeats = Number(ride.totalSeats) || 0;
+      const remaining = Math.max(totalSeats - approved.length, 0);
+      const driver = getUserById(ride.driverId);
+      const myWp = it.isDriver
+        ? (((ride && ride.waypoints) || [])[0] || null)
+        : getWaypointBySeq(ride, it.myReq.waypointSeq);
+      const myWpLabel = formatWaypointLabel(myWp);
+      const completed = isRideCompleted(ride);
+
+      return `
+        <div class="card dash-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div style="min-width:0;">
+              <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+                <span class="dday-badge ${dd.cls}">${esc(dd.label)}</span>
+                <span class="badge badge-slate">${esc(formatDateWithWeekday(ride.date))}</span>
+                ${it.isDriver ? '<span class="badge badge-blue">🚗 운전자</span>' : '<span class="badge badge-green">🥾 동승자</span>'}
+                ${completed ? '<span class="badge badge-green">✅ 산행 완료</span>' : ''}
+              </div>
+              <div class="ride-title" style="margin-top:6px;">${esc(ride.mountainName)}</div>
+              <div class="ride-sub">${it.isDriver
+                ? `운전자 <b>${esc(user.name)}</b>`
+                : `운전자 <b>${esc(driver.name)}</b>`} · ${esc(ride.carModel || '')}</div>
+            </div>
+            <span class="badge badge-green" style="flex-shrink:0;">확정 ${approved.length}/${totalSeats}명</span>
+          </div>
+
+          <div class="dash-info">
+            <div>📍 <b>${it.isDriver ? '첫 출발지' : '내 탑승 경유지'}:</b> ${esc(myWpLabel || '미정')}</div>
+            <div>💰 1인 정산금 <b>${(Number(ride.fare) || 0).toLocaleString()}원</b> · 잔여 ${remaining}석</div>
+          </div>
+
+          ${renderRideCrewBox(ride)}
+
+          <div style="display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px;">
+            <button class="btn btn-outline btn-sm" onclick="shareRide('${ride.rideId}')">📋 공유 복사</button>
+            ${it.isDriver
+              ? (completed
+                  ? `<button class="btn btn-outline btn-sm" onclick="reopenRide('${ride.rideId}')">↩ 완료 취소</button>`
+                  : `<button class="btn btn-emerald btn-sm" onclick="completeRide('${ride.rideId}')">✅ 산행 완료</button>`)
+              : ''}
+          </div>
+        </div>
+      `;
+    };
+
+    let html = `
+      <div class="dash-section-title">🗓️ 다가오는 일정 <span class="badge badge-blue">${upcoming.length}건</span></div>
+      ${upcoming.length
+        ? upcoming.map(cardHtml).join('')
+        : `<div class="card" style="text-align:center;color:var(--text-sub);font-size:12.5px;padding:18px;">
+            다가오는 합차 일정이 없습니다. 운전자로 차량을 등록하거나 합차를 신청해 보세요.
+          </div>`}
+    `;
+
+    if (past.length) {
+      html += `
+        <details class="dash-past" ${myDashPastOpen ? 'open' : ''} ontoggle="onMyDashPastToggle(this.open)">
+          <summary>🕘 지난 일정 <span class="badge badge-slate">${past.length}건</span></summary>
+          <div style="margin-top:8px;">${past.map(cardHtml).join('')}</div>
+        </details>
+      `;
+    } else {
+      html += `<div class="dash-section-title" style="margin-top:4px;">🕘 지난 일정 <span class="badge badge-slate">0건</span></div>`;
+    }
+
+    el.innerHTML = html;
+  }
+
   /* ================= 6. TAB 1: EXPLORE RIDES ================= */
   function setCategoryFilter(cat, btn) {
     state.categoryFilter = cat;
@@ -2230,147 +2711,198 @@
   function renderExplore() {
     const user = getCurrentUser();
     const container = document.getElementById('ride-feed-list');
-    const list = state.rides.filter(r => state.categoryFilter === 'ALL' || r.category === state.categoryFilter);
+    const all = state.rides.filter(r => state.categoryFilter === 'ALL' || r.category === state.categoryFilter);
+    const byDateAsc = (a, b) => String(a.date || '').localeCompare(String(b.date || ''));
+    const activeList = all.filter(r => !isRidePast(r)).sort(byDateAsc);
+    const pastList = all.filter(r => isRidePast(r)).sort((a, b) => byDateAsc(b, a));
 
-    if (!list.length) {
+    if (!all.length) {
       container.innerHTML = `<div class="card" style="text-align:center;color:var(--text-sub);padding:28px;">해당 분류의 모집 차량이 없습니다.</div>`;
       return;
     }
 
-    container.innerHTML = list.map(ride => {
-      const driver = getUserById(ride.driverId);
-      const rideReqs = state.requests.filter(q => q.rideId === ride.rideId);
-      const approvedReqs = rideReqs.filter(q => q.status === 'APPROVED');
-      const pendingReqs = rideReqs.filter(q => q.status === 'PENDING');
-      const isDriver = ride.driverId === user.userId;
-      const myReq = rideReqs.find(q => q.passengerId === user.userId && q.status !== 'CANCELLED' && q.status !== 'REJECTED');
+    let html = '';
+    if (activeList.length) {
+      html += activeList.map(ride => renderRideCard(ride, user)).join('');
+    } else {
+      html += `<div class="card" style="text-align:center;color:var(--text-sub);padding:22px;">진행 중인 모집 차량이 없습니다.</div>`;
+    }
 
-      const tripLabel = ride.tripType === 'ROUND' ? '왕복' : (ride.tripType === 'ONEWAY_GO' ? '편도(갈때)' : '편도(하산)');
+    if (pastList.length) {
+      html += `
+        <button type="button" class="past-toggle-btn" onclick="toggleExplorePast()">
+          ${explorePastOpen ? '▲ 지난 일정 접기' : '▼ 지난 일정 보기'} <span class="badge badge-slate">${pastList.length}건</span>
+        </button>
+      `;
+      if (explorePastOpen) {
+        html += `<div style="margin-top:8px;">${pastList.map(ride => renderRideCard(ride, user)).join('')}</div>`;
+      }
+    }
+    container.innerHTML = html;
+  }
 
-      const wpHtml = ride.waypoints.map(wp => {
-        const wpCount = approvedReqs.filter(q => q.waypointSeq === wp.seq).length;
+  function renderRideCard(ride, user) {
+    const driver = getUserById(ride.driverId);
+    const rideReqs = state.requests.filter(q => q.rideId === ride.rideId);
+    const approvedReqs = rideReqs.filter(q => q.status === 'APPROVED');
+    const pendingReqs = rideReqs.filter(q => q.status === 'PENDING');
+    const isDriver = ride.driverId === user.userId;
+    const myReq = rideReqs.find(q => q.passengerId === user.userId && q.status !== 'CANCELLED' && q.status !== 'REJECTED');
+    const isPast = isRidePast(ride);
+    const isCompleted = isRideCompleted(ride);
+    const dd = getDdayInfo(ride);
+
+    const tripLabel = ride.tripType === 'ROUND' ? '왕복' : (ride.tripType === 'ONEWAY_GO' ? '편도(갈때)' : '편도(하산)');
+    const waypoints = ride.waypoints || [];
+
+    const wpHtml = waypoints.map(wp => {
+      const wpCount = approvedReqs.filter(q => Number(q.waypointSeq) === Number(wp.seq)).length;
+      return `
+        <div class="waypoint-item">
+          <div><b>${wp.seq}차 ${esc(wp.time)}</b> · ${esc(wp.place)}</div>
+          <span class="badge badge-slate">탑승 ${wpCount}명</span>
+        </div>
+      `;
+    }).join('');
+
+    // 수정 6: 등록 차량의 탑승 가능 옵션(정원·운행 방식·Zone·금액·탑승 가능 경유지)을 카드에 항상 표시
+    const remainingSeats = Math.max(ride.totalSeats - approvedReqs.length, 0);
+    const zoneLabel = (ZONE_OPTIONS[ride.zone] || {}).label ? `Zone ${ride.zone} · ${ZONE_OPTIONS[ride.zone].label}` : `Zone ${ride.zone}`;
+    const optionsHtml = `
+      <div style="background:var(--surface-soft);border:1px solid var(--border);border-radius:10px;padding:9px 10px;margin:8px 0;">
+        <div style="font-size:12px;font-weight:800;color:var(--primary);margin-bottom:5px;">🚗 탑승 가능 옵션</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--text-sub);">
+          <span>👥 모집 정원 <b>${ride.totalSeats}명</b> (잔여 ${remainingSeats}석)</span>
+          <span>🚌 ${tripLabel}</span>
+          <span>💰 ${zoneLabel} · 1인 <b>${ride.fare.toLocaleString()}원</b></span>
+        </div>
+        <div style="font-size:12px;color:var(--text-sub);margin-top:4px;">
+          📍 탑승 가능 경유지: ${waypoints.map(wp => `${wp.seq}차 ${esc(wp.time)} ${esc(wp.place)} (탑승 ${approvedReqs.filter(q => Number(q.waypointSeq) === Number(wp.seq)).length}명)`).join(' · ')}
+        </div>
+      </div>
+    `;
+
+    // 탐색 피드에서는 닉네임만. 내가 운전자이거나 탑승 확정된 동승자면 경유지·시간까지 한눈에.
+    const crewForMe = isDriver || (myReq && myReq.status === 'APPROVED');
+    const crewHtml = crewForMe ? renderRideCrewBox(ride) : renderExploreCrewNames(ride);
+
+    let actionHtml = '';
+    if (isDriver) {
+      const pendingHtml = pendingReqs.map(pq => {
+        const pUser = getUserById(pq.passengerId);
+        const wp = waypoints.find(w => w.seq === pq.waypointSeq);
         return `
-          <div class="waypoint-item">
-            <div><b>${wp.seq}차 ${esc(wp.time)}</b> · ${esc(wp.place)}</div>
-            <span class="badge badge-slate">탑승 ${wpCount}명</span>
+          <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:9px;margin-top:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <div style="font-size:12.5px;">
+                <b>${esc(pUser.name)}</b> 요청 · <span style="color:#B45309;font-weight:700;">${esc(wp ? wp.seq + '차 ' + wp.place : '')}</span>
+              </div>
+              <div style="display:flex;gap:5px;">
+                <button class="btn btn-emerald btn-sm" onclick="decideRequest('${pq.reqId}', 'APPROVED')">승인</button>
+                <button class="btn btn-danger-soft btn-sm" onclick="decideRequest('${pq.reqId}', 'REJECTED')">거절</button>
+              </div>
+            </div>
           </div>
         `;
       }).join('');
 
-      // 수정 6: 등록 차량의 탑승 가능 옵션(정원·운행 방식·Zone·금액·탑승 가능 경유지)을 카드에 항상 표시
-      const remainingSeats = Math.max(ride.totalSeats - approvedReqs.length, 0);
-      const zoneLabel = (ZONE_OPTIONS[ride.zone] || {}).label ? `Zone ${ride.zone} · ${ZONE_OPTIONS[ride.zone].label}` : `Zone ${ride.zone}`;
-      const optionsHtml = `
-        <div style="background:var(--surface-soft);border:1px solid var(--border);border-radius:10px;padding:9px 10px;margin:8px 0;">
-          <div style="font-size:12px;font-weight:800;color:var(--primary);margin-bottom:5px;">🚗 탑승 가능 옵션</div>
-          <div style="display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--text-sub);">
-            <span>👥 모집 정원 <b>${ride.totalSeats}명</b> (잔여 ${remainingSeats}석)</span>
-            <span>🚌 ${tripLabel}</span>
-            <span>💰 ${zoneLabel} · 1인 <b>${ride.fare.toLocaleString()}원</b></span>
+      actionHtml = `
+        <div style="border-top:1px solid var(--border);padding-top:9px;margin-top:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
+            <span style="font-weight:800;color:var(--primary);">내 운행 차량 · 승인대기 ${pendingReqs.length}건</span>
+            <span class="badge badge-green">확정 ${approvedReqs.length} / ${ride.totalSeats}석</span>
           </div>
-          <div style="font-size:12px;color:var(--text-sub);margin-top:4px;">
-            📍 탑승 가능 경유지: ${ride.waypoints.map(wp => `${wp.seq}차 ${esc(wp.time)} ${esc(wp.place)} (탑승 ${approvedReqs.filter(q => q.waypointSeq === wp.seq).length}명)`).join(' · ')}
+          ${pendingHtml}
+          <div style="display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px;">
+            <button class="btn btn-outline btn-sm" onclick="shareRide('${ride.rideId}')">📋 공유 복사</button>
+            ${isCompleted
+              ? `<button class="btn btn-outline btn-sm" onclick="reopenRide('${ride.rideId}')">↩ 완료 취소</button>`
+              : `<button class="btn btn-emerald btn-sm" onclick="completeRide('${ride.rideId}')">✅ 산행 완료</button>`}
+            <button class="btn btn-outline btn-sm" onclick="openEditRideModal('${ride.rideId}')">✏️ 차량 정보 수정</button>
+            <button class="btn btn-danger-soft btn-sm" onclick="deleteMyRide('${ride.rideId}')">🗑 차량 삭제</button>
           </div>
         </div>
       `;
-
-      let actionHtml = '';
-      if (isDriver) {
-        const pendingHtml = pendingReqs.map(pq => {
-          const pUser = getUserById(pq.passengerId);
-          const wp = ride.waypoints.find(w => w.seq === pq.waypointSeq);
-          return `
-            <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:9px;margin-top:8px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                <div style="font-size:12.5px;">
-                  <b>${esc(pUser.name)}</b> 요청 · <span style="color:#B45309;font-weight:700;">${esc(wp ? wp.seq + '차 ' + wp.place : '')}</span>
-                </div>
-                <div style="display:flex;gap:5px;">
-                  <button class="btn btn-emerald btn-sm" onclick="decideRequest('${pq.reqId}', 'APPROVED')">승인</button>
-                  <button class="btn btn-danger-soft btn-sm" onclick="decideRequest('${pq.reqId}', 'REJECTED')">거절</button>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        actionHtml = `
-          <div style="border-top:1px solid var(--border);padding-top:9px;margin-top:8px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
-              <span style="font-weight:800;color:var(--primary);">내 운행 차량 · 승인대기 ${pendingReqs.length}건</span>
-              <span class="badge badge-green">확정 ${approvedReqs.length} / ${ride.totalSeats}석</span>
-            </div>
-            ${pendingHtml}
-            <div style="display:flex;gap:5px;justify-content:flex-end;margin-top:8px;">
-              <button class="btn btn-outline btn-sm" onclick="openEditRideModal('${ride.rideId}')">✏️ 차량 정보 수정</button>
-              <button class="btn btn-danger-soft btn-sm" onclick="deleteMyRide('${ride.rideId}')">🗑 차량 삭제</button>
-            </div>
+    } else if (myReq) {
+      const wp = waypoints.find(w => w.seq === myReq.waypointSeq);
+      const stBadge = myReq.status === 'APPROVED'
+        ? '<span class="badge badge-green">탑승 확정</span>'
+        : '<span class="badge badge-amber">운전자 승인 대기중</span>';
+      actionHtml = `
+        <div style="border-top:1px solid var(--border);padding-top:9px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="font-size:12px;">
+            ${stBadge} <span style="margin-left:4px;color:var(--text-sub);">${esc(wp ? wp.seq + '차 ' + wp.time + ' ' + wp.place : '')}</span>
           </div>
-        `;
-      } else if (myReq) {
-        const wp = ride.waypoints.find(w => w.seq === myReq.waypointSeq);
-        const stBadge = myReq.status === 'APPROVED'
-          ? '<span class="badge badge-green">탑승 확정</span>'
-          : '<span class="badge badge-amber">운전자 승인 대기중</span>';
-        actionHtml = `
-          <div style="border-top:1px solid var(--border);padding-top:9px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <div style="font-size:12px;">
-              ${stBadge} <span style="margin-left:4px;color:var(--text-sub);">${esc(wp ? wp.seq + '차 ' + wp.time + ' ' + wp.place : '')}</span>
-            </div>
-            <button class="btn btn-danger-soft btn-sm" onclick="cancelMyRequest('${myReq.reqId}')">요청 취소</button>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+            <button class="btn btn-outline btn-sm" onclick="shareRide('${ride.rideId}')">📋 공유 복사</button>
+            ${isPast ? '' : `<button class="btn btn-danger-soft btn-sm" onclick="cancelMyRequest('${myReq.reqId}')">요청 취소</button>`}
           </div>
-        `;
-      } else {
-        const isFull = approvedReqs.length >= ride.totalSeats;
-        actionHtml = `
-          <div style="border-top:1px solid var(--border);padding-top:9px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:12px;font-weight:700;color:${isFull ? 'var(--danger)' : 'var(--emerald-dark)'};">
-              ${isFull ? '만석 (모집 마감)' : `잔여 ${ride.totalSeats - approvedReqs.length}석 / 총 ${ride.totalSeats}석`}
-            </span>
+        </div>
+      `;
+    } else if (!isPast) {
+      const isFull = approvedReqs.length >= ride.totalSeats;
+      actionHtml = `
+        <div style="border-top:1px solid var(--border);padding-top:9px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <span style="font-size:12px;font-weight:700;color:${isFull ? 'var(--danger)' : 'var(--emerald-dark)'};">
+            ${isFull ? '만석 (모집 마감)' : `잔여 ${ride.totalSeats - approvedReqs.length}석 / 총 ${ride.totalSeats}석`}
+          </span>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+            <button class="btn btn-outline btn-sm" onclick="shareRide('${ride.rideId}')">📋 공유 복사</button>
             <button class="btn btn-primary btn-sm" ${isFull ? 'disabled style="opacity:0.45;"' : ''} onclick="openJoinModal('${ride.rideId}')">
               합차 요청하기
             </button>
           </div>
-        `;
-      }
-
-      return `
-        <div class="card">
-          <div class="ride-header">
-            <div>
-              <div style="display:flex;flex-wrap:wrap;gap:4px;">
-                <span class="badge badge-blue">${esc(ride.category)}</span>
-                <span class="badge badge-slate">${getRegionName(ride.originRegion)} → ${getRegionName(ride.destRegion)}</span>
-                <span class="badge badge-slate">${tripLabel}</span>
-              </div>
-              <div class="ride-title">${esc(ride.mountainName)} · ${esc(ride.date)}</div>
-              <div class="ride-sub">운전자 <b>${esc(driver.name)}</b> · ${esc(ride.carModel)}</div>
-            </div>
-            <div class="fare-box">
-              <div class="fare-amount">${ride.fare.toLocaleString()}원</div>
-              <div class="fare-zone">Zone ${ride.zone}</div>
-            </div>
-          </div>
-
-          <div class="course-box">
-            <div><b>🥾 코스:</b> ${esc(ride.course)}</div>
-            <div><b>⏱ 소요:</b> ${esc(ride.duration)} · <b>하차:</b> ${esc(ride.dropoff || '출발지 역순')}</div>
-          </div>
-
-          ${optionsHtml}
-
-          <div class="waypoint-list">
-            ${wpHtml}
-            <div class="waypoint-item dest">
-              <div><b>도착 들머리</b> · ${esc(ride.trailhead)}</div>
-              <span class="badge badge-green">집결</span>
-            </div>
-          </div>
-
-          ${actionHtml}
         </div>
       `;
-    }).join('');
+    } else {
+      actionHtml = `
+        <div style="border-top:1px solid var(--border);padding-top:9px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:12px;font-weight:700;color:var(--text-muted);">${isCompleted ? '산행 완료된 차량입니다.' : '종료된 일정입니다.'}</span>
+          <button class="btn btn-outline btn-sm" onclick="shareRide('${ride.rideId}')">📋 공유 복사</button>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="card${isPast ? ' ride-past-card' : ''}">
+        <div class="ride-header">
+          <div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;">
+              <span class="dday-badge ${dd.cls}">${esc(dd.label)}</span>
+              <span class="badge badge-blue">${esc(ride.category)}</span>
+              <span class="badge badge-slate">${getRegionName(ride.originRegion)} → ${getRegionName(ride.destRegion)}</span>
+              <span class="badge badge-slate">${tripLabel}</span>
+              ${isCompleted ? '<span class="badge badge-green">✅ 산행 완료</span>' : ''}
+            </div>
+            <div class="ride-title">${esc(ride.mountainName)} · ${esc(formatDateWithWeekday(ride.date))}</div>
+            <div class="ride-sub">운전자 <b>${esc(driver.name)}</b> · ${esc(ride.carModel)}</div>
+          </div>
+          <div class="fare-box">
+            <div class="fare-amount">${ride.fare.toLocaleString()}원</div>
+            <div class="fare-zone">Zone ${ride.zone}</div>
+          </div>
+        </div>
+
+        <div class="course-box">
+          <div><b>🥾 코스:</b> ${esc(ride.course)}</div>
+          <div><b>⏱ 소요:</b> ${esc(ride.duration)} · <b>하차:</b> ${esc(ride.dropoff || '출발지 역순')}</div>
+        </div>
+
+        ${optionsHtml}
+
+        ${crewHtml}
+
+        <div class="waypoint-list">
+          ${wpHtml}
+          <div class="waypoint-item dest">
+            <div><b>도착 들머리</b> · ${esc(ride.trailhead)}</div>
+            <span class="badge badge-green">집결</span>
+          </div>
+        </div>
+
+        ${actionHtml}
+      </div>
+    `;
   }
 
   /* ================= 7. JOIN / APPROVE / CANCEL LOGIC ================= */
@@ -2625,6 +3157,7 @@
 
   function renderMyTab() {
     const user = getCurrentUser();
+    renderMyDashboard();
     document.getElementById('my-profile-title').textContent = `${esc(user.name)} (${user.userId}) · ${esc(getRegionName(user.region))}`;
 
     const container = document.getElementById('my-requests-container');

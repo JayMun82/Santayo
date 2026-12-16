@@ -15,7 +15,7 @@
 | --- | --- |
 | `index.html` | 앱 본체 (단일 파일 HTML, Firebase Web SDK compat CDN 사용) |
 | `santayo_app.html` | 예전 주소 호환용 → `index.html`로 이동 |
-| `manifest.json`, `sw.js` | PWA 설치·오프라인 캐시 (`santayo-pwa-v10`) |
+| `manifest.json`, `sw.js` | PWA 설치·오프라인 캐시 (`santayo-pwa-v12`) |
 | `icon-192.png`, `icon-512.png`, `icon.svg` | 앱 아이콘 |
 
 ## 운영자 인증
