@@ -1069,6 +1069,14 @@
       opacity: 0.85;
     }
 
+    .room-chip-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+
     .room-section-title {
       font-size: 13.5px;
       font-weight: 900;
@@ -1133,6 +1141,109 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       margin-bottom: 6px;
+    }
+
+    /* 룸 나가기 버튼·확인 박스 */
+    .btn-leave { background: #fff; border: 1px solid #FCA5A5; color: #DC2626; }
+    .hdr-pill-btn.leave { background: rgba(248, 113, 113, 0.24); border-color: rgba(252, 165, 165, 0.85); color: #FECACA; }
+    .room-leave-box {
+      border: 1px solid #FCA5A5;
+      background: #FEF2F2;
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .room-leave-title { font-size: 14px; font-weight: 900; color: #991B1B; }
+    .room-leave-desc { font-size: 12px; color: #7F1D1D; line-height: 1.55; margin-top: 4px; }
+    .room-leave-block {
+      background: #fff;
+      border: 1px solid #FCD34D;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 12px;
+      color: #92400E;
+      line-height: 1.6;
+      margin-top: 8px;
+    }
+    .room-leave-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; margin-top: 10px; }
+    .room-leave-member {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid #FECACA;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-top: 6px;
+    }
+
+    /* 룸 포인트 컬러 · 피드 상단 배너 */
+    .room-color-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .room-color-opt {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .room-color-opt input { margin: 0; accent-color: currentColor; }
+    .room-color-opt:has(input:checked) { box-shadow: 0 0 0 2px currentColor; }
+    .room-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 8px;
+      padding: 7px 10px;
+      border: 1px solid #A7F3D0;
+      border-left: 4px solid #047857;
+      border-radius: 10px;
+      background: #ECFDF5;
+    }
+    .room-banner-main {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      flex: 1;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .room-banner-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+    .room-banner-name { font-weight: 900; overflow: hidden; text-overflow: ellipsis; max-width: 46%; }
+    .room-banner-meta { font-weight: 700; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; }
+    .room-banner-btn {
+      flex-shrink: 0;
+      border: 1px solid #047857;
+      background: #fff;
+      color: #065F46;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .sticky-room-name {
+      font-size: 10.5px;
+      font-weight: 800;
+      opacity: 0.92;
+      max-width: 132px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     /* ================= MODALS & TOAST ================= */
@@ -1324,6 +1435,7 @@
       <!-- 현재 산악회 룸 칩 1개 (클릭 → 룸 전환·참여·생성 모달) -->
       <div id="header-room-row" style="display:none;margin-top:7px;">
         <button type="button" class="room-chip-btn" id="header-room-chip" onclick="openRoomModal()" title="눌러서 산악회 룸 전환·참여·생성">
+          <span class="room-chip-dot" id="header-room-dot" style="display:none;background:#10B981;"></span>
           <span id="header-room-icon">🏔️</span>
           <span id="header-room-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px;">룸 선택</span>
           <span class="room-chip-caret">▾</span>
@@ -1344,6 +1456,8 @@
 
     <!-- TAB 1: 합차 탐색 -->
     <section class="tab-panel active" id="tab-explore">
+      <!-- 현재 산악회 룸 한 줄 배너 (룸 포인트 컬러 반영) -->
+      <div id="room-banner" class="room-banner" style="display:none;"></div>
       <div class="filter-bar">
         <button class="chip-btn active" onclick="setCategoryFilter('ALL', this)">전체 산행</button>
         <button class="chip-btn" onclick="setCategoryFilter('100대명산', this)">100대명산</button>
@@ -1355,6 +1469,8 @@
 
     <!-- TAB 2: 차량 등록 -->
     <section class="tab-panel" id="tab-register">
+      <!-- 현재 산악회 룸 문맥 배지 -->
+      <div id="register-room-badge" class="room-banner" style="display:none;"></div>
       <div class="card">
         <div style="font-size:15px;font-weight:900;margin-bottom:10px;">목적지 및 산행 정보</div>
 
@@ -1534,7 +1650,7 @@
       <div style="font-size:11px;color:var(--text-sub);font-weight:700;" id="sticky-zone-text">Zone 1 · 서울/경기</div>
       <div style="font-size:15px;font-weight:900;color:var(--primary);" id="sticky-fare-text">1인 10,000원</div>
     </div>
-    <button type="button" class="btn btn-emerald" style="padding:11px 18px;" onclick="submitNewRide()">합차 차량 등록하기</button>
+    <button type="button" class="btn btn-emerald" id="sticky-register-btn" style="padding:11px 18px;" onclick="submitNewRide()">합차 차량 등록하기</button>
   </div>
 
   <!-- ================= 6. FIXED BOTTOM NAVIGATION ================= -->
@@ -1566,7 +1682,7 @@
   <div class="modal-backdrop" id="join-modal">
     <div class="modal-sheet">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <div style="font-size:16px;font-weight:900;">동승 합차 요청하기</div>
+        <div style="font-size:16px;font-weight:900;" id="join-modal-title">동승 합차 요청하기</div>
         <button class="btn btn-outline btn-sm" onclick="closeModal('join-modal')">닫기</button>
       </div>
       <div id="join-modal-body"></div>
@@ -2604,7 +2720,29 @@
   // 차량·요청·정산: roomId 필드로 어느 산악회 룸 데이터인지 구분한다.
   const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const ROOM_NAME_MAX = 40;
-  let roomModalUi = { inviteRoomId: '', lookupCode: '', lookupRoomId: '', lookupMessage: '' };
+
+  // 룸 포인트 컬러 팔레트 (가독성 대비를 확보한 6색). DB에는 room.color 키로 저장하며,
+  // color가 없는 기존 룸(산타우리 포함)은 산타요 기본 브랜드 컬러인 포레스트 그린으로 보인다.
+  const ROOM_DEFAULT_COLOR = 'forest';
+  const ROOM_COLORS = {
+    forest: { key: 'forest', label: '포레스트 그린', main: '#047857', dark: '#065F46', soft: '#ECFDF5', border: '#A7F3D0', text: '#065F46', swatch: '#10B981', chipBg: 'rgba(16,185,129,0.26)', chipBorder: 'rgba(52,211,153,0.85)', chipText: '#ECFDF5' },
+    ocean:  { key: 'ocean',  label: '오션 블루',   main: '#0369A1', dark: '#075985', soft: '#E0F2FE', border: '#7DD3FC', text: '#075985', swatch: '#0EA5E9', chipBg: 'rgba(14,165,233,0.26)', chipBorder: 'rgba(125,211,252,0.85)', chipText: '#E0F2FE' },
+    amber:  { key: 'amber',  label: '앰버',        main: '#B45309', dark: '#92400E', soft: '#FEF3C7', border: '#FCD34D', text: '#92400E', swatch: '#F59E0B', chipBg: 'rgba(245,158,11,0.26)', chipBorder: 'rgba(252,211,77,0.85)', chipText: '#FEF3C7' },
+    coral:  { key: 'coral',  label: '코랄',        main: '#BE123C', dark: '#9F1239', soft: '#FFE4E6', border: '#FDA4AF', text: '#9F1239', swatch: '#F43F5E', chipBg: 'rgba(244,63,94,0.26)', chipBorder: 'rgba(253,164,175,0.85)', chipText: '#FFE4E6' },
+    purple: { key: 'purple', label: '퍼플',        main: '#6D28D9', dark: '#5B21B6', soft: '#EDE9FE', border: '#C4B5FD', text: '#5B21B6', swatch: '#8B5CF6', chipBg: 'rgba(139,92,246,0.28)', chipBorder: 'rgba(196,181,253,0.85)', chipText: '#EDE9FE' },
+    slate:  { key: 'slate',  label: '슬레이트',    main: '#334155', dark: '#1E293B', soft: '#F1F5F9', border: '#CBD5E1', text: '#1E293B', swatch: '#64748B', chipBg: 'rgba(100,116,139,0.34)', chipBorder: 'rgba(203,213,225,0.85)', chipText: '#F1F5F9' }
+  };
+  const ROOM_COLOR_KEYS = ['forest', 'ocean', 'amber', 'coral', 'purple', 'slate'];
+
+  function roomColorKey(room) {
+    if (room && typeof room.color === 'string' && ROOM_COLORS[room.color]) return room.color;
+    return ROOM_DEFAULT_COLOR;
+  }
+
+  function roomColorOf(room) {
+    return ROOM_COLORS[roomColorKey(room)] || ROOM_COLORS[ROOM_DEFAULT_COLOR];
+  }
+  let roomModalUi = { inviteRoomId: '', lookupCode: '', lookupRoomId: '', lookupMessage: '', leaveRoomId: '', leaveStep: '', leaveError: '' };
   let roomAdminRoomId = null;
   let roomJoinInFlight = false;
   let roomCreateInFlight = false;
@@ -2766,7 +2904,10 @@
       inviteRoomId,
       lookupCode: opts.lookupCode || '',
       lookupRoomId: '',
-      lookupMessage: ''
+      lookupMessage: '',
+      leaveRoomId: '',
+      leaveStep: '',
+      leaveError: ''
     };
     renderRoomModal();
     document.getElementById('room-modal').classList.add('open');
@@ -2775,6 +2916,9 @@
   function closeRoomModal() {
     document.getElementById('room-modal').classList.remove('open');
     state.pendingInviteCode = '';
+    roomModalUi.leaveRoomId = '';
+    roomModalUi.leaveStep = '';
+    roomModalUi.leaveError = '';
     clearRoomCodeFromUrl();
   }
 
@@ -2859,7 +3003,7 @@
     };
     const memberCountOf = (rid) => state.users.filter(u => isUserInRoom(u, rid)).length;
 
-    let html = '';
+    let html = renderRoomLeaveBox(user);
 
     // 0) ?room=코드 초대 링크로 들어온 경우 입장 안내
     const inviteRoom = getRoomById(roomModalUi.inviteRoomId);
@@ -2881,8 +3025,9 @@
 
     // 1) 현재 선택된 룸
     if (active) {
-      html += `<div class="card" style="background:linear-gradient(135deg,#0B2239,#163A5F);color:#fff;margin-bottom:12px;">
-        <div style="font-size:11px;color:#93C5FD;font-weight:800;">현재 선택된 산악회 룸</div>
+      const ac = roomColorOf(active);
+      html += `<div class="card" style="background:linear-gradient(135deg,#0B2239,#163A5F);color:#fff;margin-bottom:12px;border-left:5px solid ${ac.main};">
+        <div style="font-size:11px;color:#93C5FD;font-weight:800;display:flex;align-items:center;gap:5px;"><span class="room-color-dot" style="background:${ac.swatch};"></span>현재 선택된 산악회 룸 · ${esc(ac.label)}</div>
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-top:3px;">
           <div style="min-width:0;">
             <div style="font-size:16px;font-weight:900;">${roomHasPassword(active) ? '🔒 ' : '🏔️ '}${esc(active.name)}</div>
@@ -2893,6 +3038,7 @@
         <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:9px;">
           <button class="hdr-pill-btn" onclick="copyRoomInvite('${esc(active.id)}')">📋 초대 링크 복사</button>
           ${canManageRoom(active) ? `<button class="hdr-pill-btn" onclick="openRoomAdminModal('${esc(active.id)}')">⚙ 방장 관리</button>` : ''}
+          <button class="hdr-pill-btn leave" onclick="openRoomLeaveConfirm('${esc(active.id)}')">🚪 나가기</button>
         </div>
       </div>`;
     }
@@ -2902,16 +3048,22 @@
     if (!myRooms.length) {
       html += `<div class="card" style="text-align:center;color:var(--text-sub);font-size:12.5px;padding:14px;">아직 참여한 산악회 룸이 없습니다. 아래에서 공개 룸에 입장하거나 새 룸을 만들어 보세요.</div>`;
     } else {
-      html += myRooms.map(r => `
-        <div class="room-list-row${active && active.id === r.id ? ' current' : ''}">
+      html += myRooms.map(r => {
+        const rc = roomColorOf(r);
+        return `
+        <div class="room-list-row${active && active.id === r.id ? ' current' : ''}" style="border-left:4px solid ${rc.main};">
           <div style="min-width:0;">
-            <div class="room-list-name">${roomHasPassword(r) ? '🔒' : '🏔️'} ${esc(r.name)} ${active && active.id === r.id ? '<span class="badge badge-blue">현재</span>' : ''}</div>
+            <div class="room-list-name"><span class="room-color-dot" style="background:${rc.swatch};"></span>${roomHasPassword(r) ? '🔒' : '🏔️'} ${esc(r.name)} ${active && active.id === r.id ? '<span class="badge badge-blue">현재</span>' : ''}</div>
             <div class="room-list-meta">초대 코드 ${esc(r.code)} · 방장 ${esc(ownerNameOf(r.ownerId))} · 멤버 ${memberCountOf(r.id)}명</div>
           </div>
-          ${active && active.id === r.id
-            ? ''
-            : `<button class="btn btn-outline btn-sm" style="flex-shrink:0;" onclick="switchActiveRoom('${esc(r.id)}')">전환</button>`}
-        </div>`).join('');
+          <div style="display:flex;gap:5px;flex-shrink:0;align-items:center;">
+            ${active && active.id === r.id
+              ? ''
+              : `<button class="btn btn-outline btn-sm" onclick="switchActiveRoom('${esc(r.id)}')">전환</button>`}
+            <button class="btn btn-leave btn-sm" onclick="openRoomLeaveConfirm('${esc(r.id)}')">나가기</button>
+          </div>
+        </div>`;
+      }).join('');
     }
 
     // 3) 코드로 찾기 / 전체 룸 참여
@@ -2933,7 +3085,7 @@
       html += restRooms.map(r => renderRoomJoinCard(r)).join('');
     }
 
-    // 4) 새 산악회 룸 만들기 (A형태: 누구나 자유 생성, 비밀번호 선택)
+    // 4) 새 산악회 룸 만들기 (A형태: 누구나 자유 생성, 비밀번호·포인트 컬러 선택)
     html += `<div class="room-section-title">➕ 새 산악회 룸 만들기</div>
       <div class="card">
         <div class="form-group">
@@ -2944,6 +3096,19 @@
           <label class="form-label" for="new-room-pw">입장 비밀번호 (선택)</label>
           <input type="password" id="new-room-pw" class="form-control" maxlength="30" placeholder="비워두면 공개 룸 · 입력하면 비밀번호 룸" />
           <div class="field-hint">비워두면 누구나 1클릭으로 입장하는 공개 룸, 입력하면(4자 이상) 비밀번호를 아는 사람만 입장할 수 있습니다.</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">룸 포인트 컬러</label>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            ${ROOM_COLOR_KEYS.map(k => {
+              const c = ROOM_COLORS[k];
+              return `<label class="room-color-opt" style="border-color:${c.border};background:${c.soft};color:${c.dark};">
+                <input type="radio" name="new-room-color" value="${k}" ${k === ROOM_DEFAULT_COLOR ? 'checked' : ''} />
+                <span class="room-color-dot" style="background:${c.swatch};"></span>${esc(c.label)}
+              </label>`;
+            }).join('')}
+          </div>
+          <div class="field-hint">룸을 선택하면 상단 칩·피드 배너·룸 카드에 이 색이 은은하게 반영됩니다.</div>
         </div>
         <button class="btn btn-emerald btn-block" onclick="createRoomFromModal()">🏔️ 이 이름으로 룸 만들기</button>
       </div>`;
@@ -3053,12 +3218,15 @@
         return showToast('비밀번호 암호화에 실패했습니다. https 연결에서 다시 시도해 주세요.');
       }
       const code = generateRoomCode();
+      const colorRadio = document.querySelector('input[name="new-room-color"]:checked');
+      const colorKey = colorRadio && ROOM_COLORS[colorRadio.value] ? colorRadio.value : ROOM_DEFAULT_COLOR;
       const room = {
         id: 'R-' + code,
         code,
         name,
         ownerId: user.userId,
         hasPassword: Boolean(passwordHash),
+        color: colorKey,
         createdAt: new Date().toISOString()
       };
       if (passwordHash) room.passwordHash = passwordHash;
@@ -3074,7 +3242,7 @@
       saveSession();
       renderAll();
       closeModal('room-modal');
-      showToast(`'${name}' 산악회 룸을 만들었습니다! 초대 코드 ${code} (${passwordHash ? '🔒 비밀번호 룸' : '🌐 공개 룸'})`);
+      showToast(`'${name}' 산악회 룸을 만들었습니다! 초대 코드 ${code} (${passwordHash ? '🔒 비밀번호 룸' : '🌐 공개 룸'} · ${ROOM_COLORS[colorKey].label})`);
     } finally {
       roomCreateInFlight = false;
     }
@@ -3104,10 +3272,12 @@
     const hasPw = roomHasPassword(room);
     const members = state.users.filter(u => isUserInRoom(u, room.id));
     const me = getCurrentUser();
+    const rcKey = roomColorKey(room);
+    const rc = roomColorOf(room);
 
     body.innerHTML = `
-      <div class="card" style="background:linear-gradient(135deg,#0B2239,#163A5F);color:#fff;">
-        <div style="font-size:11px;color:#93C5FD;font-weight:800;">방장 관리 · ${roomLockLabel(room)}</div>
+      <div class="card" style="background:linear-gradient(135deg,#0B2239,#163A5F);color:#fff;border-left:5px solid ${rc.main};">
+        <div style="font-size:11px;color:#93C5FD;font-weight:800;display:flex;align-items:center;gap:5px;"><span class="room-color-dot" style="background:${rc.swatch};"></span>방장 관리 · ${roomLockLabel(room)} · ${esc(rc.label)}</div>
         <div style="font-size:16px;font-weight:900;margin-top:2px;">${esc(room.name)}</div>
         <div style="font-size:11.5px;color:#BFDBFE;margin-top:3px;">초대 코드 ${esc(room.code)} · 멤버 ${members.length}명</div>
       </div>
@@ -3117,6 +3287,20 @@
         <div style="display:flex;gap:6px;">
           <input type="text" id="room-admin-name" class="form-control" maxlength="40" value="${esc(room.name)}" />
           <button class="btn btn-primary btn-sm" style="flex-shrink:0;" onclick="saveRoomName()">저장</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:13px;font-weight:800;margin-bottom:6px;">🎨 룸 포인트 컬러</div>
+        <div style="font-size:12px;color:var(--text-sub);margin-bottom:8px;">상단 룸 칩·피드 배너·룸 카드에 반영되는 이 룸의 대표 색입니다.</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          ${ROOM_COLOR_KEYS.map(k => {
+            const c = ROOM_COLORS[k];
+            const selected = k === rcKey;
+            return `<button type="button" class="room-color-opt" style="border-color:${c.main};background:${selected ? c.soft : '#fff'};color:${c.dark};${selected ? 'box-shadow:0 0 0 2px ' + c.main + ';' : ''}" onclick="saveRoomColor('${k}')">
+              <span class="room-color-dot" style="background:${c.swatch};"></span>${esc(c.label)}${selected ? ' ✓' : ''}
+            </button>`;
+          }).join('')}
         </div>
       </div>
 
@@ -3166,6 +3350,17 @@
     renderAll();
     renderRoomAdminModal();
     showToast(`룸 이름이 '${esc(name)}'(으)로 변경되었습니다.`);
+  }
+
+  function saveRoomColor(colorKey) {
+    const room = getRoomById(roomAdminRoomId);
+    if (!room) return;
+    if (!canManageRoom(room)) return showToast('방장 또는 전체 운영자만 룸을 관리할 수 있습니다.');
+    if (!ROOM_COLORS[colorKey]) return;
+    room.color = colorKey;
+    renderAll();
+    renderRoomAdminModal();
+    showToast(`'${room.name}' 룸 포인트 컬러를 ${ROOM_COLORS[colorKey].label}(으)로 변경했습니다.`);
   }
 
   async function saveRoomPassword() {
@@ -3223,6 +3418,245 @@
     showToast(`'${esc(target.name)}' 님을 룸에서 내보냈습니다.`);
   }
 
+  /* ---------- 룸 나가기(탈퇴) ---------- */
+  // 정산이 어느 룸에 속하는지: 정산.roomId → 없으면 연결된 차량의 roomId
+  function settlementRoomIdOf(s) {
+    if (!s) return null;
+    if (s.roomId) return s.roomId;
+    const ride = (state.rides || []).find(r => r.rideId === s.rideId);
+    return ride ? (ride.roomId || null) : null;
+  }
+
+  // 나가기 전 확인할 차단 사유
+  // ① 내가 운전자로 올린 완료·취소되지 않은 예정 차량 (지난 일정은 isRidePast라서 제외)
+  // ② 내가 운전자 또는 동승자로 걸린 미완료 정산(PENDING·REPORTED, CONFIRMED 제외)
+  // ③ 마지막 멤버일 때 빈 룸 삭제 가능 여부(룸 전체에 남은 진행 중 일정·미완료 정산)
+  function getRoomLeaveBlockers(room, user) {
+    const out = { upcomingRides: [], unsettled: [], activeRidesInRoom: [], unsettledInRoom: [] };
+    if (!room || !user) return out;
+    const uid = user.userId;
+    const roomRides = (state.rides || []).filter(r => r && r.roomId === room.id);
+    const activeRide = (r) => r && r.status !== 'CANCELLED' && !isRideCompleted(r) && !isRidePast(r);
+    const openSettle = (s) => s && s.status !== 'CONFIRMED' && settlementRoomIdOf(s) === room.id;
+    out.upcomingRides = roomRides.filter(r => r.driverId === uid && activeRide(r));
+    out.unsettled = (state.settlements || []).filter(s =>
+      (s.driverId === uid || s.passengerId === uid) && openSettle(s));
+    out.activeRidesInRoom = roomRides.filter(activeRide);
+    out.unsettledInRoom = (state.settlements || []).filter(openSettle);
+    return out;
+  }
+
+  function roomLeaveBlockMessage(blockers) {
+    if (!blockers) return '';
+    const parts = [];
+    if (blockers.upcomingRides.length) parts.push(`예정된 차량 ${blockers.upcomingRides.length}건`);
+    if (blockers.unsettled.length) parts.push(`미완료 정산 ${blockers.unsettled.length}건`);
+    if (!parts.length) return '';
+    return `${parts.join(' / ')}을(를) 먼저 정리해 주세요.`;
+  }
+
+  function scrollRoomModalToTop() {
+    const sheet = document.querySelector('#room-modal .modal-sheet');
+    if (sheet) sheet.scrollTop = 0;
+  }
+
+  function openRoomLeaveConfirm(roomId) {
+    const user = getCurrentUser();
+    const room = getRoomById(roomId);
+    if (!user || user.userId === 'GUEST' || !room || !isUserInRoom(user, room.id)) return;
+    roomModalUi.leaveRoomId = room.id;
+    roomModalUi.leaveStep = 'confirm';
+    roomModalUi.leaveError = '';
+    renderRoomModal();
+    scrollRoomModalToTop();
+    const blockers = getRoomLeaveBlockers(room, state.users.find(u => u.userId === user.userId) || user);
+    const msg = roomLeaveBlockMessage(blockers);
+    if (msg) showToast(msg);
+  }
+
+  function cancelRoomLeave() {
+    roomModalUi.leaveRoomId = '';
+    roomModalUi.leaveStep = '';
+    roomModalUi.leaveError = '';
+    renderRoomModal();
+  }
+
+  // 룸 모달 맨 위에 표시되는 나가기 확인·차단 안내·방장 위임 선택 박스
+  function renderRoomLeaveBox(user) {
+    const roomId = roomModalUi.leaveRoomId;
+    if (!roomId) return '';
+    const room = getRoomById(roomId);
+    if (!room || !isUserInRoom(user, room.id)) return '';
+    const blockers = getRoomLeaveBlockers(room, user);
+    const blockReason = roomLeaveBlockMessage(blockers);
+    const isOwner = room.ownerId === user.userId;
+    const others = (state.users || []).filter(u => u.userId !== user.userId && isUserInRoom(u, room.id));
+    const roomIdAttr = esc(room.id);
+    let inner = '';
+
+    if (blockReason) {
+      const details = [];
+      blockers.upcomingRides.forEach(r => {
+        details.push(`• 예정 차량: ${esc(r.mountainName)} (${esc(formatDateWithWeekday(r.date))})`);
+      });
+      blockers.unsettled.forEach(s => {
+        const partner = getUserById(s.driverId === user.userId ? s.passengerId : s.driverId);
+        const stLabel = s.status === 'REPORTED' ? '송금 표시됨 · 운전자 승인 대기' : '정산 전';
+        details.push(`• 미완료 정산: ${esc(partner.name)} · ${Number(s.amount || 0).toLocaleString()}원 (${stLabel})`);
+      });
+      inner = `<div class="room-leave-title">🚪 '${esc(room.name)}' 룸에서 나갈 수 없습니다</div>
+        <div class="room-leave-desc">${esc(blockReason)}</div>
+        <div class="room-leave-block"><b>먼저 정리할 항목</b><br/>${details.join('<br/>')}</div>
+        <div class="room-leave-actions">
+          <button class="btn btn-outline btn-sm" onclick="cancelRoomLeave()">닫기</button>
+        </div>`;
+    } else if (isOwner && others.length) {
+      inner = `<div class="room-leave-title">👑 방장을 넘기고 '${esc(room.name)}' 룸에서 나가기</div>
+        <div class="room-leave-desc">방장은 다른 멤버에게 방장을 넘긴 뒤 나갈 수 있습니다. 이 룸에 남아 있는 다른 멤버 중 한 명을 선택하세요.</div>
+        <div style="margin-top:8px;">
+          ${others.map(u => `<div class="room-leave-member">
+            <div style="min-width:0;">
+              <div style="font-size:13px;font-weight:800;">${esc(u.name)}</div>
+              <div style="font-size:11px;color:var(--text-sub);">${esc(getRegionName(u.region || 'SEOUL'))}</div>
+            </div>
+            <button class="btn btn-leave btn-sm" style="flex-shrink:0;" onclick="performRoomLeave('${roomIdAttr}','${esc(u.userId)}')">방장 넘기고 나가기</button>
+          </div>`).join('')}
+        </div>
+        <div class="room-leave-actions">
+          <button class="btn btn-outline btn-sm" onclick="cancelRoomLeave()">취소</button>
+        </div>`;
+    } else if (isOwner) {
+      const hasLeftover = blockers.activeRidesInRoom.length || blockers.unsettledInRoom.length;
+      if (hasLeftover) {
+        inner = `<div class="room-leave-title">🚪 마지막 멤버입니다</div>
+          <div class="room-leave-desc">이 룸에 정리되지 않은 일정·정산이 남아 있어 빈 룸을 삭제할 수 없습니다.</div>
+          <div class="room-leave-block">진행 중 일정 ${blockers.activeRidesInRoom.length}건 / 미완료 정산 ${blockers.unsettledInRoom.length}건을 먼저 정리해 주세요.</div>
+          <div class="room-leave-actions">
+            <button class="btn btn-outline btn-sm" onclick="cancelRoomLeave()">닫기</button>
+          </div>`;
+      } else {
+        inner = `<div class="room-leave-title">🚪 마지막 멤버입니다. 나가면서 빈 룸을 삭제할까요?</div>
+          <div class="room-leave-desc">'${esc(room.name)}' 룸에 남은 멤버가 나 혼자입니다. 나가면 이 빈 룸이 삭제되고, 지난 완료 기록은 그대로 보존됩니다. 내 개인 계정은 유지됩니다.</div>
+          <div class="room-leave-actions">
+            <button class="btn btn-outline btn-sm" onclick="cancelRoomLeave()">취소</button>
+            <button class="btn btn-danger-soft btn-sm" onclick="performRoomLeave('${roomIdAttr}')">나가기 · 빈 룸 삭제</button>
+          </div>`;
+      }
+    } else {
+      const rejoinNote = roomHasPassword(room)
+        ? '비밀번호 룸이라 다시 들어올 때 입장 비밀번호를 다시 입력해야 합니다.'
+        : '공개 룸이라 언제든 1클릭으로 다시 입장할 수 있습니다.';
+      inner = `<div class="room-leave-title">🚪 '${esc(room.name)}' 룸에서 나갈까요?</div>
+        <div class="room-leave-desc">내 개인 계정은 그대로 유지되고 이 산악회 룸 목록에서만 빠집니다. ${rejoinNote}</div>
+        <div class="room-leave-actions">
+          <button class="btn btn-outline btn-sm" onclick="cancelRoomLeave()">취소</button>
+          <button class="btn btn-danger-soft btn-sm" onclick="performRoomLeave('${roomIdAttr}')">나가기</button>
+        </div>`;
+    }
+
+    const errHtml = roomModalUi.leaveError
+      ? `<div class="room-leave-block" style="border-color:#FCA5A5;background:#FEF2F2;color:#991B1B;">${esc(roomModalUi.leaveError)}</div>`
+      : '';
+    return `<div class="room-leave-box" id="room-leave-box">${inner}${errHtml}</div>`;
+  }
+
+  function performRoomLeave(roomId, newOwnerId) {
+    const me = getCurrentUser();
+    if (!me || me.userId === 'GUEST') return;
+    const user = state.users.find(u => u.userId === me.userId) || me;
+    const room = getRoomById(roomId);
+    if (!room || !isUserInRoom(user, room.id)) {
+      roomModalUi.leaveRoomId = '';
+      roomModalUi.leaveStep = '';
+      roomModalUi.leaveError = '';
+      renderRoomModal();
+      return showToast('이미 나간 산악회 룸입니다.');
+    }
+
+    // 실행 직전에 최신 데이터로 한 번 더 확인한다.
+    const blockers = getRoomLeaveBlockers(room, user);
+    const blockReason = roomLeaveBlockMessage(blockers);
+    if (blockReason) {
+      roomModalUi.leaveError = blockReason;
+      renderRoomModal();
+      scrollRoomModalToTop();
+      return showToast(blockReason);
+    }
+
+    const isOwner = room.ownerId === user.userId;
+    const others = state.users.filter(u => u.userId !== user.userId && isUserInRoom(u, room.id));
+    const wasActive = state.activeRoomId === room.id;
+    let transferredToName = '';
+    let deletedRoom = false;
+
+    if (isOwner && others.length) {
+      // 방장 본인 + 다른 멤버가 있음 → 선택한 멤버에게 방장 위임 후 나가기
+      const target = others.find(u => u.userId === newOwnerId);
+      if (!target) {
+        roomModalUi.leaveError = '방장을 넘길 멤버를 선택하세요.';
+        renderRoomModal();
+        scrollRoomModalToTop();
+        return showToast('방장을 넘길 멤버를 선택하세요.');
+      }
+      room.ownerId = target.userId;
+      transferredToName = target.name;
+    } else if (isOwner) {
+      // 방장 본인 + 혼자 남음 → 빈 룸 삭제 가능 여부 확인 후 룸 노드 삭제
+      if (blockers.activeRidesInRoom.length || blockers.unsettledInRoom.length) {
+        roomModalUi.leaveError = `이 룸에 진행 중 일정 ${blockers.activeRidesInRoom.length}건 / 미완료 정산 ${blockers.unsettledInRoom.length}건이 남아 있어 빈 룸을 삭제할 수 없습니다.`;
+        renderRoomModal();
+        scrollRoomModalToTop();
+        return showToast('빈 룸을 삭제할 수 없습니다. 남은 일정·정산을 먼저 정리해 주세요.');
+      }
+      state.rooms = (state.rooms || []).filter(r => r.id !== room.id);
+      deletedRoom = true;
+    }
+
+    // 개인 계정(users/$uid)은 그대로 두고, 이 룸의 roomIds 키만 제거한다.
+    if (Array.isArray(user.roomIds)) {
+      user.roomIds = user.roomIds.filter(id => id !== room.id);
+    } else if (user.roomIds && typeof user.roomIds === 'object') {
+      delete user.roomIds[room.id];
+    }
+
+    roomModalUi.leaveRoomId = '';
+    roomModalUi.leaveStep = '';
+    roomModalUi.leaveError = '';
+
+    // 나간 뒤 화면 전환
+    const remaining = getMyRooms(user);
+    let switchedTo = null;
+    if (wasActive) {
+      if (remaining.length) {
+        state.activeRoomId = remaining[0].id;
+        switchedTo = remaining[0];
+      } else {
+        state.activeRoomId = null;
+      }
+    }
+    saveSession();
+    renderAll();
+
+    const ownerNote = transferredToName ? ` 방장을 '${transferredToName}' 님에게 넘겼습니다.` : '';
+    if (wasActive && switchedTo) {
+      closeModal('room-modal');
+      showToast(`'${room.name}' 룸에서 나왔습니다.${ownerNote} '${switchedTo.name}' 룸으로 이동했습니다.`);
+    } else if (wasActive && !remaining.length) {
+      // 가입 룸이 0개 → 선택 룸 해제 후 룸 선택/생성 모달 자동 오픈
+      renderRoomModal();
+      document.getElementById('room-modal').classList.add('open');
+      scrollRoomModalToTop();
+      showToast(deletedRoom
+        ? `'${room.name}' 룸에서 나왔습니다. 마지막 멤버라 빈 룸을 삭제했습니다.`
+        : `'${room.name}' 룸에서 나왔습니다.${ownerNote}`);
+    } else {
+      renderRoomModal();
+      showToast(deletedRoom
+        ? `마지막 멤버로 나가서 '${room.name}' 빈 룸을 삭제했습니다.`
+        : `'${room.name}' 룸에서 나왔습니다.${ownerNote}`);
+    }
+  }
+
   /* ================= 5. RENDER HEADER & NAVIGATION ================= */
   // 상단 룸 칩 1개: 로그인한 상태에서 현재 산악회 룸 이름을 보여 주고, 누르면 룸 모달이 열린다.
   function renderRoomChip() {
@@ -3230,6 +3664,7 @@
     const iconEl = document.getElementById('header-room-icon');
     const nameEl = document.getElementById('header-room-name');
     const chip = document.getElementById('header-room-chip');
+    const dotEl = document.getElementById('header-room-dot');
     if (!row || !nameEl || !chip) return;
     const user = getCurrentUser();
     const loggedIn = Boolean(user && user.userId !== 'GUEST');
@@ -3238,13 +3673,91 @@
     const room = getActiveRoom();
     if (room) {
       const locked = roomHasPassword(room);
+      const c = roomColorOf(room);
       if (iconEl) iconEl.textContent = locked ? '🔒' : '🏔️';
       nameEl.textContent = room.name || '산악회 룸';
       chip.classList.toggle('locked', locked);
+      chip.style.borderColor = c.chipBorder;
+      chip.style.background = c.chipBg;
+      chip.style.color = c.chipText;
+      if (dotEl) { dotEl.style.display = 'inline-block'; dotEl.style.background = c.swatch; }
     } else {
       if (iconEl) iconEl.textContent = '🏔️';
       nameEl.textContent = '룸 선택 · 참여하기';
       chip.classList.remove('locked');
+      chip.style.borderColor = '';
+      chip.style.background = '';
+      chip.style.color = '';
+      if (dotEl) dotEl.style.display = 'none';
+    }
+  }
+
+  // 탐색 피드 맨 위 한 줄 배너: 현재 선택된 산악회 룸 이름·멤버·차량 수 + [전환]
+  function renderRoomBanner() {
+    const el = document.getElementById('room-banner');
+    if (!el) return;
+    const user = getCurrentUser();
+    if (!user || user.userId === 'GUEST') { el.style.display = 'none'; el.innerHTML = ''; return; }
+    const room = getActiveRoom();
+    if (!room) {
+      el.style.display = 'flex';
+      el.style.background = '#F8FAFC';
+      el.style.borderColor = '#CBD5E1';
+      el.style.borderLeftColor = '#94A3B8';
+      el.innerHTML = `<div class="room-banner-main" style="color:#334155;">
+          <span class="room-banner-dot" style="background:#94A3B8;"></span>
+          <span>선택된 산악회 룸이 없습니다</span>
+        </div>
+        <button type="button" class="room-banner-btn" style="border-color:#94A3B8;color:#334155;" onclick="openRoomModal()">룸 선택</button>`;
+      return;
+    }
+    const c = roomColorOf(room);
+    const memberCount = state.users.filter(u => isUserInRoom(u, room.id)).length;
+    const rideCount = (state.rides || []).filter(r => r && r.roomId === room.id).length;
+    el.style.display = 'flex';
+    el.style.background = c.soft;
+    el.style.borderColor = c.border;
+    el.style.borderLeftColor = c.main;
+    el.innerHTML = `<div class="room-banner-main" style="color:${c.text};">
+        <span class="room-banner-dot" style="background:${c.main};"></span>
+        <span class="room-banner-name" style="color:${c.dark};">${roomHasPassword(room) ? '🔒' : '🏔️'} ${esc(room.name)}</span>
+        <span class="room-banner-meta">· 멤버 ${memberCount}명 · 차량 ${rideCount}건</span>
+      </div>
+      <button type="button" class="room-banner-btn" style="border-color:${c.main};color:${c.dark};" onclick="openRoomModal()">전환</button>`;
+  }
+
+  // 차량 등록 탭·하단 등록 버튼에 현재 룸 이름 문맥 표시
+  function renderRegisterRoomContext() {
+    const badge = document.getElementById('register-room-badge');
+    const btn = document.getElementById('sticky-register-btn');
+    const user = getCurrentUser();
+    const room = getActiveRoom();
+    if (!user || user.userId === 'GUEST' || !room) {
+      if (badge) { badge.style.display = 'none'; badge.innerHTML = ''; }
+      if (btn) {
+        btn.style.flexDirection = '';
+        btn.style.lineHeight = '';
+        btn.innerHTML = '합차 차량 등록하기';
+      }
+      return;
+    }
+    const c = roomColorOf(room);
+    const roomLabel = `${roomHasPassword(room) ? '🔒' : '🏔️'} ${esc(room.name)}`;
+    if (badge) {
+      badge.style.display = 'flex';
+      badge.style.background = c.soft;
+      badge.style.borderColor = c.border;
+      badge.style.borderLeftColor = c.main;
+      badge.innerHTML = `<div class="room-banner-main" style="color:${c.text};font-weight:800;">
+          <span class="room-banner-dot" style="background:${c.main};"></span>
+          <span style="color:${c.dark};">${roomLabel}</span>
+          <span class="room-banner-meta">에 차량을 등록합니다</span>
+        </div>`;
+    }
+    if (btn) {
+      btn.style.flexDirection = 'column';
+      btn.style.lineHeight = '1.2';
+      btn.innerHTML = `<span class="sticky-room-name">${roomLabel}</span><span>차량 등록하기</span>`;
     }
   }
 
@@ -3506,19 +4019,23 @@
   function completeRide(rideId) {
     const ride = state.rides.find(r => r.rideId === rideId);
     if (!ride || !assertMyRide(ride)) return;
+    const room = getRoomById(ride.roomId);
+    const roomName = room ? room.name : '';
     ride.status = 'COMPLETED';
     ride.completedAt = new Date().toISOString();
     renderAll();
-    showToast(`${ride.mountainName} 산행을 완료 처리했습니다. [지난 일정]으로 옮겨졌습니다.`);
+    showToast(`[${roomName}] ${ride.mountainName} 산행을 완료 처리했습니다. [지난 일정]으로 옮겨졌습니다.`);
   }
 
   function reopenRide(rideId) {
     const ride = state.rides.find(r => r.rideId === rideId);
     if (!ride || !assertMyRide(ride)) return;
+    const room = getRoomById(ride.roomId);
+    const roomName = room ? room.name : '';
     delete ride.status;
     delete ride.completedAt;
     renderAll();
-    showToast(`${ride.mountainName} 산행 완료를 취소했습니다. 다시 모집 일정으로 표시됩니다.`);
+    showToast(`[${roomName}] ${ride.mountainName} 산행 완료를 취소했습니다. 다시 모집 일정으로 표시됩니다.`);
   }
 
   /* ================= 5-2. 내 일정 대시보드 (#tab-my 최상단) ================= */
@@ -3865,6 +4382,12 @@
   function openJoinModal(rideId) {
     const ride = state.rides.find(r => r.rideId === rideId);
     if (!ride) return;
+    const room = getRoomById(ride.roomId || state.activeRoomId);
+    const rc = room ? roomColorOf(room) : null;
+    const titleEl = document.getElementById('join-modal-title');
+    if (titleEl) {
+      titleEl.textContent = room ? `[${room.name}] 동승 합차 요청하기` : '동승 합차 요청하기';
+    }
 
     const wpRadios = ride.waypoints.map((wp, idx) => `
       <label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;cursor:pointer;">
@@ -3874,6 +4397,13 @@
     `).join('');
 
     document.getElementById('join-modal-body').innerHTML = `
+      ${room ? `<div class="room-banner" style="margin:0 0 10px;background:${rc.soft};border-color:${rc.border};border-left-color:${rc.main};">
+        <div class="room-banner-main" style="color:${rc.text};">
+          <span class="room-banner-dot" style="background:${rc.main};"></span>
+          <span class="room-banner-name" style="color:${rc.dark};">${esc(room.name)}</span>
+          <span class="room-banner-meta">룸에 동승 요청을 보냅니다</span>
+        </div>
+      </div>` : ''}
       <div style="font-size:13px;color:var(--text-sub);margin-bottom:10px;">
         <b>${esc(ride.mountainName)}</b> (${esc(ride.date)}) · 1인 정산금 <b>${ride.fare.toLocaleString()}원</b>
       </div>
@@ -3911,7 +4441,7 @@
 
     closeModal('join-modal');
     renderAll();
-    showToast('운전자에게 합차 요청을 보냈습니다!');
+    showToast(`'${activeRoom.name}' 룸의 '${ride.mountainName}' 차량에 동승 요청을 보냈습니다!`);
   }
 
   function decideRequest(reqId, decision) {
@@ -3919,6 +4449,8 @@
     if (!req) return;
     const ride = state.rides.find(r => r.rideId === req.rideId);
     if (!ride) return;
+    const room = getRoomById(ride.roomId);
+    const roomName = room ? room.name : '';
 
     if (decision === 'APPROVED') {
       const approvedCount = state.requests.filter(r => r.rideId === ride.rideId && r.status === 'APPROVED').length;
@@ -3937,10 +4469,10 @@
         status: 'PENDING',
         revealedBy: []
       });
-      showToast('동승을 승인했습니다. 정산·연락 탭이 활성화됩니다.');
+      showToast(`'${roomName}' 룸에서 동승을 승인했습니다. 정산·연락 탭이 활성화됩니다.`);
     } else {
       req.status = 'REJECTED';
-      showToast('합차 요청을 거절했습니다.');
+      showToast(`'${roomName}' 룸에서 합차 요청을 거절했습니다.`);
     }
     renderAll();
   }
@@ -3948,11 +4480,16 @@
   function cancelMyRequest(reqId) {
     const req = state.requests.find(r => r.reqId === reqId);
     if (!req) return;
+    const ride = state.rides.find(r => r.rideId === req.rideId);
+    const room = ride ? getRoomById(ride.roomId) : null;
+    const roomName = room ? room.name : '';
     const wasApproved = req.status === 'APPROVED';
     req.status = 'CANCELLED';
     state.settlements = state.settlements.filter(s => s.reqId !== reqId);
     renderAll();
-    showToast(wasApproved ? '확정된 탑승이 취소되었습니다 (임박취소 규칙 반영).' : '합차 요청을 취소했습니다.');
+    showToast(wasApproved
+      ? `'${roomName}' 룸의 확정된 탑승이 취소되었습니다 (임박취소 규칙 반영).`
+      : `'${roomName}' 룸의 합차 요청을 취소했습니다.`);
   }
 
   /* ================= 8. TAB 2: REGISTER VEHICLE ================= */
@@ -4113,7 +4650,7 @@
     });
 
     switchMainTab('explore');
-    showToast(`${esc(mtnName)} 합차 차량이 '${esc(activeRoom.name)}' 룸에 등록되었습니다!`);
+    showToast(`'${activeRoom.name}' 룸에 '${mtnName}' 합차 차량이 등록됐어요!`);
   }
 
   /* ================= 9. TAB 3: MY TRIPS & ROOM MAPPING ================= */
@@ -4521,7 +5058,7 @@
 
   // 운영자 인증: 서버 호출 없이 PIN의 SHA-256 해시를 브라우저에서 비교한다.
   // (평문 PIN은 페이지에 들어가지 않는다. 인증 결과는 이 기기 localStorage에 남긴다.)
-  const ADMIN_PIN_HASH = 'ae62764c674ab730b0166b923fc53fa63b71e9e26f4adc3dc1c1f3117141438c';
+  const ADMIN_PIN_HASH = '1fb79bad1a653313af731d166653b73e604fba06cb249bab0a3e0e3b124ce309';
 
   async function sha256Hex(text) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -4755,6 +5292,8 @@
   function renderAll() {
     saveState();
     renderHeader();
+    renderRoomBanner();
+    renderRegisterRoomContext();
     renderExplore();
     renderWaypointEditor();
     renderMyTab();
