@@ -1178,7 +1178,7 @@
         <div class="card" style="background:var(--surface-soft);">
           <div style="font-size:12.5px;font-weight:800;margin-bottom:4px;">비밀번호는 어디에 저장되나요?</div>
           <div style="font-size:12px;color:var(--text-sub);line-height:1.5;">
-            이 기기(브라우저)에만 저장되고 서버로 보내지 않습니다. 이름·연락처·권역은 입장 후 [계정관리]에서 필요할 때 채울 수 있습니다.
+            비밀번호 원문은 저장하지 않습니다. 계정마다 다른 랜덤 salt를 섞은 PBKDF2-SHA256 해시로만 보관합니다. 이름·연락처·권역은 입장 후 [계정관리]에서 필요할 때 채울 수 있습니다.
           </div>
         </div>
       </div>
@@ -1688,6 +1688,7 @@
 <!-- Firebase Web SDK (compat): 공용 Realtime Database -->
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 
 <script>
   // 사용자 입력 텍스트를 HTML에 넣기 전 이스케이프 (XSS 방지)
@@ -1882,6 +1883,21 @@
     return [];
   }
 
+  let cloudListenerStarted = false;
+
+  // 보안 규칙이 auth != null을 요구하므로, 화면 뒤에서 자동으로 받은 익명 인증 세션이
+  // 준비된 뒤에만 공용 DB를 구독한다. 사용자가 따로 입력할 것은 없다.
+  function startCloudListener() {
+    if (cloudListenerStarted || !cloudDb) return;
+    cloudListenerStarted = true;
+    cloudDb.ref(CLOUD_ROOT).on('value', (snap) => {
+      applyCloudSnapshot(snap.val());
+    }, () => {
+      setCloudStatus('error');
+      cloudMarkFirstLoad();
+    });
+  }
+
   function initCloud() {
     if (typeof firebase === 'undefined' || !firebase.initializeApp) {
       setCloudStatus('error');
@@ -1894,12 +1910,21 @@
       cloudDb.ref('.info/connected').on('value', (snap) => {
         setCloudStatus(snap.val() ? 'online' : 'connecting');
       });
-      cloudDb.ref(CLOUD_ROOT).on('value', (snap) => {
-        applyCloudSnapshot(snap.val());
-      }, () => {
-        setCloudStatus('error');
-        cloudMarkFirstLoad();
-      });
+      if (firebase.auth) {
+        firebase.auth().onAuthStateChanged((user) => {
+          if (user) {
+            startCloudListener();
+          } else {
+            firebase.auth().signInAnonymously().catch(() => {
+              cloudListenerStarted = false;
+              setCloudStatus('error');
+              cloudMarkFirstLoad();
+            });
+          }
+        });
+      } else {
+        startCloudListener();
+      }
     } catch (err) {
       setCloudStatus('error');
       cloudMarkFirstLoad();
@@ -2079,8 +2104,14 @@
   function renderQuickLoginUsers() {}
 
   /* ---------- 닉네임 + 간편 비밀번호 로그인/가입 ---------- */
-  // 비밀번호는 이 기기(localStorage)에만 짧은 해시로 저장한다. (서버로 전송하지 않는다)
-  function hashPassword(password) {
+  // 비밀번호는 원문이 아니라 단방향 해시로만 공용 DB에 저장한다.
+  // - 새 형식(h2$): Web Crypto PBKDF2-SHA256 + 계정마다 다른 랜덤 salt(16바이트, 210,000회)
+  // - 옛 형식(h1$): 예전 로컬 FNV 해시. 기존 계정이 로그인에 성공하면 그 자리에서 h2$로 자동 업그레이드한다.
+  const PBKDF2_ITERATIONS = 210000;
+  const PBKDF2_SALT_BYTES = 16;
+  const PBKDF2_KEY_BITS = 256;
+
+  function legacyHashPassword(password) {
     const text = 'santayo::v1::' + String(password);
     let h1 = 0x811c9dc5, h2 = 0x1000193;
     for (let i = 0; i < text.length; i++) {
@@ -2095,6 +2126,74 @@
       acc = (n >>> 0).toString(36) + acc.slice(0, 8);
     }
     return 'h1$' + acc;
+  }
+
+  function bytesToBase64(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function base64ToBytes(text) {
+    const bin = atob(text);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function timingSafeEqualBytes(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+    return diff === 0;
+  }
+
+  async function derivePbkdf2Bits(password, salt, iterations, bits) {
+    const keyMaterial = await crypto.subtle.importKey(
+      'raw', new TextEncoder().encode(String(password)), 'PBKDF2', false, ['deriveBits']
+    );
+    return new Uint8Array(await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, keyMaterial, bits
+    ));
+  }
+
+  // 새 비밀번호 해시(h2$). Web Crypto를 쓸 수 없는 환경(https 아님)이면 옛 h1$ 형식으로 떨어진다.
+  async function hashPassword(password) {
+    if (!window.crypto || !window.crypto.subtle) {
+      return legacyHashPassword(password);
+    }
+    const salt = crypto.getRandomValues(new Uint8Array(PBKDF2_SALT_BYTES));
+    const derived = await derivePbkdf2Bits(password, salt, PBKDF2_ITERATIONS, PBKDF2_KEY_BITS);
+    return `h2$pbkdf2-sha256$${PBKDF2_ITERATIONS}$${bytesToBase64(salt)}$${bytesToBase64(derived)}`;
+  }
+
+  function isLegacyPasswordHash(stored) {
+    return typeof stored === 'string' && stored.startsWith('h1$');
+  }
+
+  // 저장된 해시(h1$ 또는 h2$)와 입력 비밀번호를 대조한다.
+  async function verifyPassword(password, stored) {
+    const hash = String(stored || '');
+    if (hash.startsWith('h2$')) {
+      if (!window.crypto || !window.crypto.subtle) return false;
+      const parts = hash.split('$'); // ['h2', 'pbkdf2-sha256', iterations, salt(b64), hash(b64)]
+      if (parts.length !== 5 || parts[1] !== 'pbkdf2-sha256') return false;
+      const iterations = parseInt(parts[2], 10);
+      if (!Number.isFinite(iterations) || iterations < 1) return false;
+      try {
+        const salt = base64ToBytes(parts[3]);
+        const expected = base64ToBytes(parts[4]);
+        if (!salt.length || !expected.length) return false;
+        const derived = await derivePbkdf2Bits(password, salt, iterations, expected.length * 8);
+        return timingSafeEqualBytes(derived, expected);
+      } catch (err) {
+        return false;
+      }
+    }
+    if (hash.startsWith('h1$')) {
+      return legacyHashPassword(password) === hash;
+    }
+    return false;
   }
 
   function findUserByNickname(nickname) {
@@ -2125,7 +2224,10 @@
     if (pw) pw.value = '';
   }
 
-  function submitNicknameLogin() {
+  let loginInFlight = false;
+
+  async function submitNicknameLogin() {
+    if (loginInFlight) return;
     const nickEl = document.getElementById('login-nick');
     const pwEl = document.getElementById('login-password');
     const nickname = ((nickEl && nickEl.value) || '').trim();
@@ -2135,45 +2237,66 @@
     if (!nickname) return showAuthMessage('닉네임을 입력하세요.');
     if (password.trim().length < 4) return showAuthMessage('비밀번호는 4자 이상 입력하세요.');
 
-    const hash = hashPassword(password);
-    const existing = findUserByNickname(nickname);
+    loginInFlight = true;
+    try {
+      const existing = findUserByNickname(nickname);
 
-    if (existing) {
-      if (existing.passwordHash) {
-        // 같은 닉네임이라도 비밀번호가 다르면 새 계정을 만들지 않고 그대로 막는다.
-        if (existing.passwordHash !== hash) {
-          return showAuthMessage('닉네임 또는 비밀번호가 맞지 않습니다.');
+      if (existing) {
+        if (existing.passwordHash) {
+          // 같은 닉네임이라도 비밀번호가 다르면 새 계정을 만들지 않고 그대로 막는다.
+          const matched = await verifyPassword(password, existing.passwordHash);
+          if (!matched) return showAuthMessage('닉네임 또는 비밀번호가 맞지 않습니다.');
+          // 옛 h1$ 해시로 로그인에 성공하면 지금의 PBKDF2 해시(h2$)로 조용히 바꿔 둔다.
+          if (isLegacyPasswordHash(existing.passwordHash)) {
+            try {
+              const upgraded = await hashPassword(password);
+              if (upgraded && upgraded.startsWith('h2$')) {
+                const live = state.users.find(u => u.userId === existing.userId) || existing;
+                live.passwordHash = upgraded;
+              }
+            } catch (err) {}
+          }
+        } else {
+          // 예전 닉네임·소셜 로그인으로 만들어진 계정: 이번에 입력한 비밀번호를 첫 비밀번호로 설정한다.
+          const firstHash = await hashPassword(password);
+          const live = state.users.find(u => u.userId === existing.userId) || existing;
+          live.passwordHash = firstHash;
         }
-      } else {
-        // 예전 닉네임·소셜 로그인으로 만들어진 계정: 이번에 입력한 비밀번호를 첫 비밀번호로 설정한다.
-        existing.passwordHash = hash;
+        const liveExisting = state.users.find(u => u.userId === existing.userId) || existing;
+        switchUser(liveExisting.userId);
+        saveState();
+        clearLoginPasswordField();
+        closeAuthScreen();
+        showToast(`${liveExisting.name} 계정으로 입장했습니다. 반갑습니다!`);
+        return;
       }
-      switchUser(existing.userId);
+
+      const hash = await hashPassword(password);
+      // 해시를 계산하는 동안 다른 기기의 데이터가 들어와 같은 닉네임이 생겼을 수 있다.
+      if (findUserByNickname(nickname)) {
+        return showAuthMessage('같은 닉네임이 방금 등록되었습니다. 다시 시도해 주세요.');
+      }
+      let seq = state.users.length + 1;
+      while (state.users.some(u => u.userId === 'U-0' + seq)) seq++;
+      const newId = 'U-0' + seq;
+      state.users.push({
+        userId: newId,
+        name: nickname,
+        roleLabel: '회원',
+        phone: '미등록',
+        region: 'SEOUL',
+        provider: 'NICK',
+        passwordHash: hash,
+        joinedRoomIds: []
+      });
+      switchUser(newId);
       saveState();
       clearLoginPasswordField();
       closeAuthScreen();
-      showToast(`${existing.name} 계정으로 입장했습니다. 반갑습니다!`);
-      return;
+      showToast(`${nickname} 닉네임으로 가입하고 입장했습니다! [계정관리]에서 정보를 더 채울 수 있어요.`);
+    } finally {
+      loginInFlight = false;
     }
-
-    let seq = state.users.length + 1;
-    while (state.users.some(u => u.userId === 'U-0' + seq)) seq++;
-    const newId = 'U-0' + seq;
-    state.users.push({
-      userId: newId,
-      name: nickname,
-      roleLabel: '회원',
-      phone: '미등록',
-      region: 'SEOUL',
-      provider: 'NICK',
-      passwordHash: hash,
-      joinedRoomIds: []
-    });
-    switchUser(newId);
-    saveState();
-    clearLoginPasswordField();
-    closeAuthScreen();
-    showToast(`${nickname} 닉네임으로 가입하고 입장했습니다! [계정관리]에서 정보를 더 채울 수 있어요.`);
   }
 
   /* ---------- 계정 상태 (GitHub Pages 이전: 소셜 로그인·서버 세션 없이 닉네임 계정만 쓴다) ---------- */
@@ -3450,7 +3573,10 @@
   }
 
   // 비밀번호 변경: 공용 DB(state.users)의 passwordHash를 즉시 갱신한다.
-  function changeAccountPassword() {
+  let passwordChangeInFlight = false;
+
+  async function changeAccountPassword() {
+    if (passwordChangeInFlight) return;
     const user = getCurrentUser();
     if (!user || user.userId === 'GUEST') {
       openAuthScreen();
@@ -3463,28 +3589,37 @@
     const currentPassword = (curEl && curEl.value) || '';
     const newPassword = (newEl && newEl.value) || '';
     const newPassword2 = (new2El && new2El.value) || '';
-
     const hasPassword = Boolean(user.passwordHash);
-    if (hasPassword) {
-      if (!currentPassword.trim()) return showAccPwError('현재 비밀번호를 입력하세요.');
-      if (hashPassword(currentPassword) !== user.passwordHash) {
-        return showAccPwError('현재 비밀번호가 맞지 않습니다.');
-      }
-    }
-    if (newPassword.trim().length < 4) return showAccPwError('새 비밀번호는 4자 이상 입력하세요.');
-    if (newPassword !== newPassword2) return showAccPwError('새 비밀번호 확인이 일치하지 않습니다.');
-    if (hashPassword(newPassword) === user.passwordHash) {
-      return showAccPwError('지금 쓰는 비밀번호와 다른 비밀번호를 입력하세요.');
-    }
 
-    user.passwordHash = hashPassword(newPassword);
-    saveState();
-    if (curEl) curEl.value = '';
-    if (newEl) newEl.value = '';
-    if (new2El) new2El.value = '';
-    showAccPwError('');
-    renderAll();
-    showToast(`비밀번호가 변경되었습니다. 다음부터는 새 비밀번호로 입장하세요.`);
+    passwordChangeInFlight = true;
+    try {
+      if (hasPassword) {
+        if (!currentPassword.trim()) return showAccPwError('현재 비밀번호를 입력하세요.');
+        const matched = await verifyPassword(currentPassword, user.passwordHash);
+        if (!matched) {
+          return showAccPwError('현재 비밀번호가 맞지 않습니다.');
+        }
+      }
+      if (newPassword.trim().length < 4) return showAccPwError('새 비밀번호는 4자 이상 입력하세요.');
+      if (newPassword !== newPassword2) return showAccPwError('새 비밀번호 확인이 일치하지 않습니다.');
+      if (hasPassword && await verifyPassword(newPassword, user.passwordHash)) {
+        return showAccPwError('지금 쓰는 비밀번호와 다른 비밀번호를 입력하세요.');
+      }
+
+      const newHash = await hashPassword(newPassword);
+      // 해시를 계산하는 동안 원격 스냅샷이 들어와 회원 목록이 바뀌었을 수 있어 최신 객체에 반영한다.
+      const liveUser = state.users.find(u => u.userId === user.userId) || user;
+      liveUser.passwordHash = newHash;
+      saveState();
+      if (curEl) curEl.value = '';
+      if (newEl) newEl.value = '';
+      if (new2El) new2El.value = '';
+      showAccPwError('');
+      renderAll();
+      showToast(`비밀번호가 변경되었습니다. 다음부터는 새 비밀번호로 입장하세요.`);
+    } finally {
+      passwordChangeInFlight = false;
+    }
   }
 
   function saveAccountSettings() {

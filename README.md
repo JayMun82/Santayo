@@ -6,7 +6,8 @@
 - 호스팅: GitHub Pages (`main` 브랜치 루트)
 - 공용 DB: Firebase Realtime Database — 프로젝트 `santayo-carpool` (Spark 무료 요금제), 위치 Singapore (asia-southeast1), 루트 `santayo_v1`
   - `users` 회원 / `rides` 등록 차량 / `requests` 동승 신청 / `settlements` 정산 내역
-  - 보안 규칙: `.read: true`, `.write: true` (로그인 전 둘러보기 포함 모든 사용자가 읽고 쓰는 공용 DB)
+  - 보안 규칙: `database.rules.json` — Firebase Authentication **익명 로그인** 세션(`auth != null`)이 있는 앱 화면에서만 `santayo_v1`을 읽고 쓸 수 있다. 인증 없는 외부 REST 요청은 401로 차단된다. `users/*/passwordHash`는 `h1$`(구형) 또는 `h2$`(PBKDF2-SHA256) 형식만, `users/*/name`은 1~40자만 허용한다.
+- 비밀번호: 원문은 저장하지 않는다. 신규·변경 비밀번호는 Web Crypto **PBKDF2-SHA256(210,000회 + 계정별 16바이트 랜덤 salt)** 해시 `h2$...`로 저장하고, 기존 `h1$...` 계정도 로그인에 성공하면 그 자리에서 `h2$...`로 자동 업그레이드된다.
 - 기기별 저장: `localStorage`의 `santayo_session_v2`(로그인한 회원 ID + 운영자 인증 여부)만 남긴다.
 
 ## 파일
@@ -15,7 +16,8 @@
 | --- | --- |
 | `index.html` | 앱 본체 (단일 파일 HTML, Firebase Web SDK compat CDN 사용) |
 | `santayo_app.html` | 예전 주소 호환용 → `index.html`로 이동 |
-| `manifest.json`, `sw.js` | PWA 설치·오프라인 캐시 (`santayo-pwa-v12`) |
+| `database.rules.json` | Firebase Realtime Database 보안 규칙 (콘솔 규칙과 동일하게 유지) |
+| `manifest.json`, `sw.js` | PWA 설치·오프라인 캐시 (`santayo-pwa-v13`) |
 | `icon-192.png`, `icon-512.png`, `icon.svg` | 앱 아이콘 |
 
 ## 운영자 인증
