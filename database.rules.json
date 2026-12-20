@@ -12,6 +12,9 @@
           },
           "passwordHash": {
             ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 300 && (newData.val().matches(/^h1[$][a-z0-9-]{5,40}$/) || newData.val().matches(/^h2[$]pbkdf2-sha256[$][0-9]{4,7}[$][A-Za-z0-9+/]+={0,2}[$][A-Za-z0-9+/]+={0,2}$/)))"
+          },
+          "recoveryEmailHash": {
+            ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 300 && newData.val().matches(/^h2[$]pbkdf2-sha256[$][0-9]{4,7}[$][A-Za-z0-9+/]+={0,2}[$][A-Za-z0-9+/]+={0,2}$/))"
           }
         }
       },
