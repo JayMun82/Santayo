@@ -5,10 +5,15 @@
 - 라이브: https://jaymun82.github.io/Santayo/
 - 호스팅: GitHub Pages (`main` 브랜치 루트)
 - 공용 DB: Firebase Realtime Database — 프로젝트 `santayo-carpool` (Spark 무료 요금제), 위치 Singapore (asia-southeast1), 루트 `santayo_v1`
-  - `users` 회원 / `rides` 등록 차량 / `requests` 동승 신청 / `settlements` 정산 내역
-  - 보안 규칙: `database.rules.json` — Firebase Authentication **익명 로그인** 세션(`auth != null`)이 있는 앱 화면에서만 `santayo_v1`을 읽고 쓸 수 있다. 인증 없는 외부 REST 요청은 401로 차단된다. `users/*/passwordHash`는 `h1$`(구형) 또는 `h2$`(PBKDF2-SHA256) 형식만, `users/*/name`은 1~40자만 허용한다.
-- 비밀번호: 원문은 저장하지 않는다. 신규·변경 비밀번호는 Web Crypto **PBKDF2-SHA256(210,000회 + 계정별 16바이트 랜덤 salt)** 해시 `h2$...`로 저장하고, 기존 `h1$...` 계정도 로그인에 성공하면 그 자리에서 `h2$...`로 자동 업그레이드된다.
-- 기기별 저장: `localStorage`의 `santayo_session_v2`(로그인한 회원 ID + 운영자 인증 여부)만 남긴다.
+  - `users` 회원 / `rides` 등록 차량 / `requests` 동승 신청 / `settlements` 정산 내역 / `rooms` 산악회 룸
+  - **산악회별 룸**: 모든 차량·요청·정산·내 일정은 현재 선택한 룸 기준으로만 보인다.
+    - `rooms/<roomId>`: `{ id, code(공유용 6자리), name(1~40자), ownerId(방장), hasPassword, passwordHash?(비밀번호 룸일 때만 h2$ 해시), createdAt }`
+    - `users/<userId>/roomIds`: `{ "<roomId>": true }` — 여러 산악회 룸에 동시에 참여할 수 있다.
+    - `rides/<rideId>/roomId`·`requests`·`settlements`의 `roomId`로 소속 룸을 구분한다.
+    - 누구나 새 룸을 만들 수 있고, 만들 때 입장 비밀번호를 비워 두면 공개 룸(1클릭 입장), 입력하면 비밀번호 룸(비밀번호 대조 후 입장)이 된다. 초대 링크는 `https://jaymun82.github.io/Santayo/?room=<초대코드>` 형식이며 비밀번호는 링크에 넣지 않는다.
+  - 보안 규칙: `database.rules.json` — Firebase Authentication **익명 로그인** 세션(`auth != null`)이 있는 앱 화면에서만 `santayo_v1`을 읽고 쓸 수 있다. 인증 없는 외부 REST 요청은 401로 차단된다. `users/*/passwordHash`는 `h1$`(구형) 또는 `h2$`(PBKDF2-SHA256) 형식만, `users/*/name`·`rooms/*/name`은 1~40자만 허용한다. `rooms/*/passwordHash`는 존재할 때 `h2$` 형식만 허용한다.
+- 비밀번호: 원문은 저장하지 않는다. 신규·변경 비밀번호(계정 비밀번호, 비밀번호 룸 입장 비밀번호 모두)는 Web Crypto **PBKDF2-SHA256(210,000회 + 랜덤 16바이트 salt)** 해시 `h2$...`로 저장하고, 기존 `h1$...` 계정도 로그인에 성공하면 그 자리에서 `h2$...`로 자동 업그레이드된다.
+- 기기별 저장: `localStorage`의 `santayo_session_v2`(로그인한 회원 ID + 현재 선택한 룸 ID + 운영자 인증 여부)만 남긴다.
 
 ## 파일
 
@@ -17,7 +22,7 @@
 | `index.html` | 앱 본체 (단일 파일 HTML, Firebase Web SDK compat CDN 사용) |
 | `santayo_app.html` | 예전 주소 호환용 → `index.html`로 이동 |
 | `database.rules.json` | Firebase Realtime Database 보안 규칙 (콘솔 규칙과 동일하게 유지) |
-| `manifest.json`, `sw.js` | PWA 설치·오프라인 캐시 (`santayo-pwa-v13`) |
+| `manifest.json`, `sw.js` | PWA 설치·오프라인 캐시 (`santayo-pwa-v14`) |
 | `icon-192.png`, `icon-512.png`, `icon.svg` | 앱 아이콘 |
 
 ## 운영자 인증

@@ -14,6 +14,38 @@
             ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 300 && (newData.val().matches(/^h1[$][a-z0-9-]{5,40}$/) || newData.val().matches(/^h2[$]pbkdf2-sha256[$][0-9]{4,7}[$][A-Za-z0-9+/]+={0,2}[$][A-Za-z0-9+/]+={0,2}$/)))"
           }
         }
+      },
+      "rooms": {
+        "$roomId": {
+          "id": {
+            ".validate": "!newData.exists() || (newData.isString() && newData.val().length > 0 && newData.val().length <= 60)"
+          },
+          "code": {
+            ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^[A-Z0-9]{6}$/))"
+          },
+          "name": {
+            ".validate": "!newData.exists() || (newData.isString() && newData.val().length > 0 && newData.val().length <= 40)"
+          },
+          "ownerId": {
+            ".validate": "!newData.exists() || (newData.isString() && newData.val().length > 0 && newData.val().length <= 60)"
+          },
+          "hasPassword": {
+            ".validate": "!newData.exists() || newData.isBoolean()"
+          },
+          "passwordHash": {
+            ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 300 && newData.val().matches(/^h2[$]pbkdf2-sha256[$][0-9]{4,7}[$][A-Za-z0-9+/]+={0,2}[$][A-Za-z0-9+/]+={0,2}$/))"
+          },
+          "createdAt": {
+            ".validate": "!newData.exists() || newData.isString() || newData.isNumber()"
+          }
+        }
+      },
+      "rides": {
+        "$rideId": {
+          "roomId": {
+            ".validate": "!newData.exists() || (newData.isString() && newData.val().length > 0 && newData.val().length <= 60)"
+          }
+        }
       }
     }
   }

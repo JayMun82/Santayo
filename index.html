@@ -1043,6 +1043,98 @@
       background: var(--danger);
     }
 
+    /* ================= 산악회 룸 칩 & 룸 모달 ================= */
+    .room-chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 100%;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(147, 197, 253, 0.6);
+      background: rgba(11, 34, 57, 0.6);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+
+    .room-chip-btn.locked {
+      border-color: rgba(253, 224, 71, 0.75);
+    }
+
+    .room-chip-btn .room-chip-caret {
+      font-size: 10px;
+      opacity: 0.85;
+    }
+
+    .room-section-title {
+      font-size: 13.5px;
+      font-weight: 900;
+      margin: 14px 0 8px;
+      color: var(--primary);
+    }
+
+    .room-list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 7px;
+      background: var(--surface-soft);
+    }
+
+    .room-list-row.current {
+      border-color: var(--primary);
+      background: #EFF6FF;
+    }
+
+    .room-list-name {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .room-list-meta {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .room-pw-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .room-invite-box {
+      background: #ECFDF5;
+      border: 1px solid #A7F3D0;
+      border-radius: 12px;
+      padding: 11px;
+      margin-bottom: 12px;
+    }
+
+    .room-admin-member {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 6px;
+    }
+
     /* ================= MODALS & TOAST ================= */
     .modal-backdrop {
       position: absolute;
@@ -1229,7 +1321,16 @@
         <button class="hdr-pill-btn emerald" onclick="openAuthScreen()">로그인·회원가입</button>
       </div>
 
-      <!-- 메타 정보 (거점 · 인증Room) -->
+      <!-- 현재 산악회 룸 칩 1개 (클릭 → 룸 전환·참여·생성 모달) -->
+      <div id="header-room-row" style="display:none;margin-top:7px;">
+        <button type="button" class="room-chip-btn" id="header-room-chip" onclick="openRoomModal()" title="눌러서 산악회 룸 전환·참여·생성">
+          <span id="header-room-icon">🏔️</span>
+          <span id="header-room-name" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px;">룸 선택</span>
+          <span class="room-chip-caret">▾</span>
+        </button>
+      </div>
+
+      <!-- 메타 정보 (거점 · 승인대기 · 공용 DB) -->
       <div class="header-meta-row" style="margin-top:6px;">
         <span class="meta-ellipsis" id="header-room-summary">거점: 서울</span>
         <span class="pending-badge" id="header-pending-badge" style="display:none;">승인대기 0건</span>
@@ -1376,7 +1477,7 @@
       <div class="card" style="background:linear-gradient(135deg,#0B2239,#163A5F);color:#fff;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div>
-            <div style="font-size:11px;color:#93C5FD;font-weight:700;">USER ID ↔ ROOM ID 매핑</div>
+            <div style="font-size:11px;color:#93C5FD;font-weight:700;">내 계정 · 현재 산악회 룸</div>
             <div style="font-size:15px;font-weight:900;margin-top:2px;" id="my-profile-title">로그인이 필요합니다</div>
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
@@ -1656,6 +1757,28 @@
     </div>
   </div>
 
+  <!-- ================= 8-3. 산악회 룸 전환/참여/생성 모달 ================= -->
+  <div class="modal-backdrop" id="room-modal">
+    <div class="modal-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div style="font-size:17px;font-weight:900;">🏔️ 산악회 룸</div>
+        <button class="btn btn-outline btn-sm" onclick="closeRoomModal()">닫기</button>
+      </div>
+      <div id="room-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ================= 8-4. 산악회 룸 방장 관리 모달 ================= -->
+  <div class="modal-backdrop" id="room-admin-modal">
+    <div class="modal-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div style="font-size:16px;font-weight:900;">⚙ 산악회 룸 관리</div>
+        <button class="btn btn-outline btn-sm" onclick="closeRoomAdminModal()">← 룸 목록</button>
+      </div>
+      <div id="room-admin-modal-body"></div>
+    </div>
+  </div>
+
   <!-- ================= 9. APP INSTALL / DOWNLOAD MODAL ================= -->
   <div class="modal-backdrop" id="install-modal">
     <div class="modal-sheet">
@@ -1776,6 +1899,8 @@
   const SESSION_KEY = 'santayo_session_v2';           // 이 기기의 로그인 상태
   let state = {
     currentUserId: null,
+    activeRoomId: null,        // 이 기기에서 현재 선택한 산악회 룸 ID
+    pendingInviteCode: '',     // ?room=코드 초대 링크로 들어온 코드 (로그인 후 처리)
     categoryFilter: 'ALL',
     mySubTab: 'received',
     selectedDestCategory: '100대명산',
@@ -1783,6 +1908,7 @@
     rides: [],
     requests: [],
     settlements: [],
+    rooms: [],
     wpDrafts: [
       { time: '', place: '' }
     ]
@@ -1794,6 +1920,7 @@
     try {
       localStorage.setItem(SESSION_KEY, JSON.stringify({
         currentUserId: state.currentUserId || null,
+        activeRoomId: state.activeRoomId || null,
         adminVerified: Boolean(adminVerified)
       }));
     } catch (err) {}
@@ -1812,6 +1939,7 @@
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
           if (parsed.currentUserId) state.currentUserId = parsed.currentUserId;
+          if (parsed.activeRoomId) state.activeRoomId = parsed.activeRoomId;
           if (parsed.adminVerified) adminVerified = true;
         }
       }
@@ -1848,7 +1976,7 @@
     appId: '1:776736252265:web:7efa5b4638fad5ef0dddf8'
   };
   const CLOUD_ROOT = 'santayo_v1';
-  const CLOUD_COLLECTIONS = ['users', 'rides', 'requests', 'settlements'];
+  const CLOUD_COLLECTIONS = ['users', 'rides', 'requests', 'settlements', 'rooms'];
 
   let cloudDb = null;
   let cloudReady = false;      // 첫 스냅샷을 받아 실제 내용을 알고 있는 상태
@@ -1933,7 +2061,11 @@
 
   function applyCloudSnapshot(raw) {
     const next = {};
-    CLOUD_COLLECTIONS.forEach(k => { next[k] = normalizeList(raw && raw[k]); });
+    next.users = normalizeList(raw && raw.users);
+    next.rides = normalizeList(raw && raw.rides);
+    next.requests = normalizeList(raw && raw.requests);
+    next.settlements = normalizeList(raw && raw.settlements);
+    next.rooms = roomsMapFromRaw(raw && raw.rooms);
     const json = stableStringify(next);
 
     if (json === cloudLastJson) {
@@ -1943,10 +2075,10 @@
     }
 
     // 공용 DB가 완전히 비었고 이 기기에 예전 계정 데이터가 있으면 → 그대로 올려 이어 쓴다.
-    const cloudEmpty = !next.users.length && !next.rides.length && !next.requests.length && !next.settlements.length;
+    const cloudEmpty = !next.users.length && !next.rides.length && !next.requests.length && !next.settlements.length && !Object.keys(next.rooms).length;
     if (cloudEmpty && legacyState && !legacyAdopted) {
       legacyAdopted = true;
-      CLOUD_COLLECTIONS.forEach(k => {
+      ['users', 'rides', 'requests', 'settlements'].forEach(k => {
         if (Array.isArray(legacyState[k])) state[k] = legacyState[k].slice();
       });
       if (legacyState.currentUserId && state.users.some(u => u.userId === legacyState.currentUserId)) {
@@ -1962,7 +2094,11 @@
     }
 
     cloudApplying = true;
-    CLOUD_COLLECTIONS.forEach(k => { state[k] = next[k]; });
+    state.users = next.users;
+    state.rides = next.rides;
+    state.requests = next.requests;
+    state.settlements = next.settlements;
+    state.rooms = roomsFromMap(next.rooms);
     cloudLastJson = json;
     cloudReady = true;
 
@@ -1970,8 +2106,10 @@
     if (state.currentUserId && state.currentUserId !== 'GUEST'
       && !state.users.some(u => u.userId === state.currentUserId)) {
       state.currentUserId = 'GUEST';
+      state.activeRoomId = null;
       saveSession();
     }
+    normalizeActiveRoomForUser();
 
     cloudMarkFirstLoad();
     renderAll();
@@ -1980,8 +2118,13 @@
 
   function pushStateToCloud() {
     if (!cloudDb || !cloudReady || cloudApplying) return;
-    const payload = {};
-    CLOUD_COLLECTIONS.forEach(k => { payload[k] = state[k] || []; });
+    const payload = {
+      users: state.users || [],
+      rides: state.rides || [],
+      requests: state.requests || [],
+      settlements: state.settlements || [],
+      rooms: roomsMapFromList(state.rooms)
+    };
     const json = stableStringify(payload);
     if (json === cloudLastJson) return;
     cloudLastJson = json;
@@ -2088,7 +2231,8 @@
   }
 
   function getRoomById(rid) {
-    return (state.rooms || []).find(r => r.roomId === rid);
+    if (!rid) return null;
+    return (state.rooms || []).find(r => r.id === rid) || null;
   }
 
   function openAuthScreen() {
@@ -2268,6 +2412,7 @@
         clearLoginPasswordField();
         closeAuthScreen();
         showToast(`${liveExisting.name} 계정으로 입장했습니다. 반갑습니다!`);
+        afterLoginRoomEntry();
         return;
       }
 
@@ -2287,6 +2432,7 @@
         region: 'SEOUL',
         provider: 'NICK',
         passwordHash: hash,
+        roomIds: {},
         joinedRoomIds: []
       });
       switchUser(newId);
@@ -2294,6 +2440,8 @@
       clearLoginPasswordField();
       closeAuthScreen();
       showToast(`${nickname} 닉네임으로 가입하고 입장했습니다! [계정관리]에서 정보를 더 채울 수 있어요.`);
+      // 신규 가입자는 소속 룸이 없으니 바로 룸 선택/참여/생성 모달로 안내한다.
+      afterLoginRoomEntry();
     } finally {
       loginInFlight = false;
     }
@@ -2436,25 +2584,679 @@
 
   function logoutSocial() {
     state.currentUserId = 'GUEST';
+    state.activeRoomId = null;
+    state.pendingInviteCode = '';
     adminVerified = false;
     socialSession = null;
     saveState();
     closeModal('account-modal');
+    closeModal('room-modal');
+    closeModal('room-admin-modal');
     renderSocialSessionBadge();
     renderAll();
     openAuthScreen();
     showToast('로그아웃되었습니다.');
   }
 
+  /* ================= 4-1. 산악회 룸 (산악회별 데이터 분리) ================= */
+  // DB: santayo_v1/rooms/<roomId> = { id, code, name, ownerId, hasPassword, passwordHash?, createdAt }
+  // 회원: users/<userId>/roomIds = { "<roomId>": true }
+  // 차량·요청·정산: roomId 필드로 어느 산악회 룸 데이터인지 구분한다.
+  const ROOM_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const ROOM_NAME_MAX = 40;
+  let roomModalUi = { inviteRoomId: '', lookupCode: '', lookupRoomId: '', lookupMessage: '' };
+  let roomAdminRoomId = null;
+  let roomJoinInFlight = false;
+  let roomCreateInFlight = false;
+  let roomPwSaveInFlight = false;
+
+  function roomsMapFromRaw(rawRooms) {
+    if (!rawRooms || typeof rawRooms !== 'object' || Array.isArray(rawRooms)) return {};
+    const map = {};
+    Object.keys(rawRooms).forEach(k => {
+      const r = rawRooms[k];
+      if (r && typeof r === 'object') map[k] = r;
+    });
+    return map;
+  }
+
+  function roomsFromMap(map) {
+    return Object.keys(map || {}).map(k => {
+      const r = Object.assign({}, map[k]);
+      if (!r.id) r.id = k;
+      return r;
+    }).filter(r => r && r.id);
+  }
+
+  function roomsMapFromList(list) {
+    const map = {};
+    (list || []).forEach(r => { if (r && r.id) map[r.id] = r; });
+    return map;
+  }
+
+  function isUserInRoom(user, roomId) {
+    if (!user || !roomId) return false;
+    const ids = user.roomIds;
+    if (!ids) return false;
+    if (Array.isArray(ids)) return ids.includes(roomId);
+    return Boolean(typeof ids === 'object' && ids[roomId]);
+  }
+
+  function getMyRooms(user) {
+    const u = user || getCurrentUser();
+    if (!u || u.userId === 'GUEST') return [];
+    return (state.rooms || []).filter(r => isUserInRoom(u, r.id));
+  }
+
+  function getActiveRoom() {
+    if (!state.activeRoomId) return null;
+    const room = getRoomById(state.activeRoomId);
+    if (!room) return null;
+    const user = getCurrentUser();
+    if (!user || user.userId === 'GUEST') return null;
+    return isUserInRoom(user, room.id) ? room : null;
+  }
+
+  function normalizeActiveRoomForUser() {
+    const user = getCurrentUser();
+    if (!user || user.userId === 'GUEST') {
+      if (state.activeRoomId) { state.activeRoomId = null; saveSession(); }
+      return;
+    }
+    const current = getRoomById(state.activeRoomId);
+    if (current && isUserInRoom(user, current.id)) return;
+    const joined = (state.rooms || []).find(r => isUserInRoom(user, r.id));
+    const nextId = joined ? joined.id : null;
+    if (state.activeRoomId !== nextId) { state.activeRoomId = nextId; saveSession(); }
+  }
+
+  function getRoomByCode(code) {
+    const target = String(code || '').trim().toUpperCase();
+    if (!target) return null;
+    return (state.rooms || []).find(r => String(r.code || '').toUpperCase() === target) || null;
+  }
+
+  // 현재 선택된 산악회 룸의 차량만 돌려준다 (다른 룸 데이터가 섞이지 않게).
+  function roomScopedRides() {
+    const room = getActiveRoom();
+    if (!room) return [];
+    return state.rides.filter(r => r && r.roomId === room.id);
+  }
+
+  function roomHasPassword(room) {
+    return Boolean(room && room.hasPassword && room.passwordHash);
+  }
+
+  function canManageRoom(room) {
+    const user = getCurrentUser();
+    if (!room || !user || user.userId === 'GUEST') return false;
+    return room.ownerId === user.userId || isAdminUser();
+  }
+
+  function generateRoomCode() {
+    for (let attempt = 0; attempt < 40; attempt++) {
+      let code = '';
+      const buf = new Uint32Array(6);
+      if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf);
+      else for (let i = 0; i < 6; i++) buf[i] = Math.floor(Math.random() * 1e9);
+      for (let i = 0; i < 6; i++) code += ROOM_CODE_CHARS[buf[i] % ROOM_CODE_CHARS.length];
+      if (!getRoomByCode(code) && !state.rooms.some(r => r.id === 'R-' + code)) return code;
+    }
+    let fallback = '';
+    const now = Date.now().toString(36).toUpperCase().replace(/[^A-Z0-9]/g, '0');
+    for (let i = 0; i < 6; i++) fallback += ROOM_CODE_CHARS[(now.charCodeAt(i % now.length) + i * 7) % ROOM_CODE_CHARS.length];
+    return fallback;
+  }
+
+  function readRoomCodeFromUrl() {
+    try {
+      const code = (new URLSearchParams(location.search).get('room') || '').trim().toUpperCase();
+      return /^[A-Z0-9]{4,12}$/.test(code) ? code : '';
+    } catch (err) { return ''; }
+  }
+
+  function clearRoomCodeFromUrl() {
+    try {
+      if (!location.search) return;
+      const url = new URL(location.href);
+      url.searchParams.delete('room');
+      history.replaceState(null, '', url.pathname + (url.search || '') + url.hash);
+    } catch (err) {}
+  }
+
+  function buildRoomInviteLink(room) {
+    if (!room) return SHARE_APP_LINK;
+    return `${SHARE_APP_LINK}?room=${encodeURIComponent(room.code)}`;
+  }
+
+  function buildRoomInviteText(room) {
+    const lines = [
+      '🏔 산타요 산악회 룸 초대',
+      `• 산악회: ${room.name}`,
+      `• 초대 코드: ${room.code}`,
+      `• 초대 링크: ${buildRoomInviteLink(room)}`
+    ];
+    if (roomHasPassword(room)) lines.push('🔒 입장 비밀번호는 모임장(방장)에게 문의하세요.');
+    else lines.push('비밀번호 없이 링크만 열면 바로 입장할 수 있습니다.');
+    return lines.join('\n');
+  }
+
+  function copyRoomInvite(roomId) {
+    const room = getRoomById(roomId) || getRoomByCode(roomId);
+    if (!room) return;
+    copyTextToClipboard(buildRoomInviteText(room)).then((ok) => {
+      showToast(ok ? '초대 문구와 링크가 복사되었습니다. 단톡방에 붙여넣으세요!' : '복사에 실패했습니다. 클립보드 권한을 확인해 주세요.');
+    });
+  }
+
+  /* ---------- 룸 전환/참여/생성 모달 ---------- */
+  function openRoomModal(options) {
+    const user = getCurrentUser();
+    if (!user || user.userId === 'GUEST') {
+      openAuthScreen();
+      return showToast('로그인 후 산악회 룸을 이용할 수 있습니다.');
+    }
+    const opts = options || {};
+    let inviteRoomId = opts.inviteRoomId || '';
+    if (!inviteRoomId && state.pendingInviteCode) {
+      const inviteRoom = getRoomByCode(state.pendingInviteCode);
+      inviteRoomId = inviteRoom ? inviteRoom.id : '';
+    }
+    roomModalUi = {
+      inviteRoomId,
+      lookupCode: opts.lookupCode || '',
+      lookupRoomId: '',
+      lookupMessage: ''
+    };
+    renderRoomModal();
+    document.getElementById('room-modal').classList.add('open');
+  }
+
+  function closeRoomModal() {
+    document.getElementById('room-modal').classList.remove('open');
+    state.pendingInviteCode = '';
+    clearRoomCodeFromUrl();
+  }
+
+  function handlePendingInviteIfAny() {
+    if (!state.pendingInviteCode) return false;
+    const user = getCurrentUser();
+    if (!user || user.userId === 'GUEST') return false; // 로그인하면 처리
+    const room = getRoomByCode(state.pendingInviteCode);
+    if (!room) {
+      showToast('초대 링크의 코드에 맞는 산악회 룸이 없습니다.');
+      state.pendingInviteCode = '';
+      clearRoomCodeFromUrl();
+      return false;
+    }
+    if (isUserInRoom(user, room.id)) {
+      state.activeRoomId = room.id;
+      state.pendingInviteCode = '';
+      clearRoomCodeFromUrl();
+      saveSession();
+      renderAll();
+      showToast(`'${room.name}' 산악회 룸으로 이동했습니다.`);
+      return true;
+    }
+    openRoomModal({ inviteRoomId: room.id });
+    return true;
+  }
+
+  function afterLoginRoomEntry() {
+    normalizeActiveRoomForUser();
+    saveSession();
+    renderAll();
+    if (handlePendingInviteIfAny()) return;
+    const user = getCurrentUser();
+    if (user && user.userId !== 'GUEST' && !getMyRooms(user).length) {
+      showToast('참여 중인 산악회 룸이 없습니다. 공개 룸에 입장하거나 새 룸을 만들어 보세요.');
+      openRoomModal();
+    }
+  }
+
+  function roomLockLabel(room) {
+    return roomHasPassword(room) ? '🔒 비밀번호 룸' : '🌐 공개 룸';
+  }
+
+  function renderRoomJoinCard(room) {
+    if (!room) return '';
+    const owner = state.users.find(x => x.userId === room.ownerId);
+    const memberCount = state.users.filter(u => isUserInRoom(u, room.id)).length;
+    const ownerName = owner ? owner.name : '알 수 없음';
+    if (roomHasPassword(room)) {
+      const pwId = `room-pw-${room.id}`;
+      return `<div class="room-list-row" style="flex-direction:column;align-items:stretch;">
+        <div>
+          <div class="room-list-name">🔒 ${esc(room.name)} <span class="badge badge-amber">비밀번호 룸</span></div>
+          <div class="room-list-meta">방장 ${esc(ownerName)} · 멤버 ${memberCount}명 · 비밀번호를 아는 사람만 입장</div>
+        </div>
+        <div class="room-pw-row">
+          <input type="password" id="${esc(pwId)}" class="form-control" placeholder="입장 비밀번호 입력" maxlength="30" onkeydown="if(event.key==='Enter')submitRoomJoin('${esc(room.id)}','${esc(pwId)}')" />
+          <button class="btn btn-emerald btn-sm" style="flex-shrink:0;" onclick="submitRoomJoin('${esc(room.id)}','${esc(pwId)}')">입장</button>
+        </div>
+      </div>`;
+    }
+    return `<div class="room-list-row">
+      <div>
+        <div class="room-list-name">🏔️ ${esc(room.name)} <span class="badge badge-green">공개 룸</span></div>
+        <div class="room-list-meta">초대 코드 ${esc(room.code)} · 방장 ${esc(ownerName)} · 멤버 ${memberCount}명</div>
+      </div>
+      <button class="btn btn-emerald btn-sm" style="flex-shrink:0;" onclick="submitRoomJoin('${esc(room.id)}','')">입장</button>
+    </div>`;
+  }
+
+  function renderRoomModal() {
+    const body = document.getElementById('room-modal-body');
+    if (!body) return;
+    const user = getCurrentUser();
+    if (!user || user.userId === 'GUEST') { body.innerHTML = ''; return; }
+    const active = getActiveRoom();
+    const myRooms = getMyRooms(user);
+    const otherRooms = (state.rooms || []).filter(r => !isUserInRoom(user, r.id));
+    const ownerNameOf = (rid) => {
+      const u = state.users.find(x => x.userId === rid);
+      return u ? u.name : '알 수 없음';
+    };
+    const memberCountOf = (rid) => state.users.filter(u => isUserInRoom(u, rid)).length;
+
+    let html = '';
+
+    // 0) ?room=코드 초대 링크로 들어온 경우 입장 안내
+    const inviteRoom = getRoomById(roomModalUi.inviteRoomId);
+    if (inviteRoom && !isUserInRoom(user, inviteRoom.id)) {
+      html += `<div class="room-invite-box">
+        <div style="font-size:13px;font-weight:900;color:#065F46;">🔗 초대 링크로 접속했습니다</div>
+        <div style="font-size:13px;margin-top:4px;">
+          <b>${esc(inviteRoom.name)}</b> · ${roomLockLabel(inviteRoom)}
+        </div>
+        ${roomHasPassword(inviteRoom)
+          ? `<div class="room-pw-row">
+               <input type="password" id="room-invite-pw" class="form-control" placeholder="입장 비밀번호" maxlength="30" onkeydown="if(event.key==='Enter')submitRoomJoin('${esc(inviteRoom.id)}','room-invite-pw')" />
+               <button class="btn btn-emerald btn-sm" style="flex-shrink:0;" onclick="submitRoomJoin('${esc(inviteRoom.id)}','room-invite-pw')">입장</button>
+             </div>
+             <div class="field-hint" style="margin-top:5px;">모임장에게 공유받은 입장 비밀번호를 입력하세요.</div>`
+          : `<button class="btn btn-emerald btn-sm" style="margin-top:8px;" onclick="submitRoomJoin('${esc(inviteRoom.id)}','')">이 룸에 입장하기</button>`}
+      </div>`;
+    }
+
+    // 1) 현재 선택된 룸
+    if (active) {
+      html += `<div class="card" style="background:linear-gradient(135deg,#0B2239,#163A5F);color:#fff;margin-bottom:12px;">
+        <div style="font-size:11px;color:#93C5FD;font-weight:800;">현재 선택된 산악회 룸</div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-top:3px;">
+          <div style="min-width:0;">
+            <div style="font-size:16px;font-weight:900;">${roomHasPassword(active) ? '🔒 ' : '🏔️ '}${esc(active.name)}</div>
+            <div style="font-size:11.5px;color:#BFDBFE;margin-top:3px;">초대 코드 <b style="letter-spacing:1px;">${esc(active.code)}</b> · 멤버 ${memberCountOf(active.id)}명 · 방장 ${esc(ownerNameOf(active.ownerId))}</div>
+          </div>
+          <span class="badge" style="background:rgba(255,255,255,0.18);color:#fff;flex-shrink:0;">${roomLockLabel(active)}</span>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:9px;">
+          <button class="hdr-pill-btn" onclick="copyRoomInvite('${esc(active.id)}')">📋 초대 링크 복사</button>
+          ${canManageRoom(active) ? `<button class="hdr-pill-btn" onclick="openRoomAdminModal('${esc(active.id)}')">⚙ 방장 관리</button>` : ''}
+        </div>
+      </div>`;
+    }
+
+    // 2) 내 산악회 룸 전환
+    html += `<div class="room-section-title">🏔️ 내 산악회 룸 (${myRooms.length}개)</div>`;
+    if (!myRooms.length) {
+      html += `<div class="card" style="text-align:center;color:var(--text-sub);font-size:12.5px;padding:14px;">아직 참여한 산악회 룸이 없습니다. 아래에서 공개 룸에 입장하거나 새 룸을 만들어 보세요.</div>`;
+    } else {
+      html += myRooms.map(r => `
+        <div class="room-list-row${active && active.id === r.id ? ' current' : ''}">
+          <div style="min-width:0;">
+            <div class="room-list-name">${roomHasPassword(r) ? '🔒' : '🏔️'} ${esc(r.name)} ${active && active.id === r.id ? '<span class="badge badge-blue">현재</span>' : ''}</div>
+            <div class="room-list-meta">초대 코드 ${esc(r.code)} · 방장 ${esc(ownerNameOf(r.ownerId))} · 멤버 ${memberCountOf(r.id)}명</div>
+          </div>
+          ${active && active.id === r.id
+            ? ''
+            : `<button class="btn btn-outline btn-sm" style="flex-shrink:0;" onclick="switchActiveRoom('${esc(r.id)}')">전환</button>`}
+        </div>`).join('');
+    }
+
+    // 3) 코드로 찾기 / 전체 룸 참여
+    const lookupRoom = getRoomById(roomModalUi.lookupRoomId);
+    html += `<div class="room-section-title">🔎 산악회 룸 찾기 · 참여</div>
+      <div class="card" style="margin-bottom:10px;">
+        <label class="form-label" for="room-code-input">초대 코드로 찾기</label>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="room-code-input" class="form-control" placeholder="초대 코드 6자리" maxlength="6" style="text-transform:uppercase;" value="${esc(roomModalUi.lookupCode || '')}" onkeydown="if(event.key==='Enter')lookupRoomByCode()" />
+          <button class="btn btn-primary btn-sm" style="flex-shrink:0;" onclick="lookupRoomByCode()">찾기</button>
+        </div>
+        ${roomModalUi.lookupMessage ? `<div class="field-hint" style="margin-top:6px;color:${lookupRoom ? 'var(--text-sub)' : 'var(--danger)'};">${esc(roomModalUi.lookupMessage)}</div>` : ''}
+        ${lookupRoom && !isUserInRoom(user, lookupRoom.id) ? `<div style="margin-top:8px;">${renderRoomJoinCard(lookupRoom)}</div>` : ''}
+      </div>`;
+
+    const restRooms = otherRooms.filter(r => !lookupRoom || r.id !== lookupRoom.id);
+    if (restRooms.length) {
+      html += `<div style="font-size:12px;color:var(--text-sub);margin:4px 0 6px;">참여할 수 있는 다른 산악회 룸 (${restRooms.length}개)</div>`;
+      html += restRooms.map(r => renderRoomJoinCard(r)).join('');
+    }
+
+    // 4) 새 산악회 룸 만들기 (A형태: 누구나 자유 생성, 비밀번호 선택)
+    html += `<div class="room-section-title">➕ 새 산악회 룸 만들기</div>
+      <div class="card">
+        <div class="form-group">
+          <label class="form-label" for="new-room-name">산악회 이름 * (1~40자)</label>
+          <input type="text" id="new-room-name" class="form-control" maxlength="40" placeholder="예: 산타우리" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new-room-pw">입장 비밀번호 (선택)</label>
+          <input type="password" id="new-room-pw" class="form-control" maxlength="30" placeholder="비워두면 공개 룸 · 입력하면 비밀번호 룸" />
+          <div class="field-hint">비워두면 누구나 1클릭으로 입장하는 공개 룸, 입력하면(4자 이상) 비밀번호를 아는 사람만 입장할 수 있습니다.</div>
+        </div>
+        <button class="btn btn-emerald btn-block" onclick="createRoomFromModal()">🏔️ 이 이름으로 룸 만들기</button>
+      </div>`;
+
+    body.innerHTML = html;
+  }
+
+  function switchActiveRoom(roomId) {
+    const room = getRoomById(roomId);
+    const user = getCurrentUser();
+    if (!room || !isUserInRoom(user, roomId)) return showToast('참여 중인 산악회 룸만 선택할 수 있습니다.');
+    state.activeRoomId = roomId;
+    state.pendingInviteCode = '';
+    clearRoomCodeFromUrl();
+    saveSession();
+    renderAll();
+    closeModal('room-modal');
+    showToast(`'${room.name}' 산악회 룸으로 전환했습니다.`);
+  }
+
+  function lookupRoomByCode() {
+    const input = document.getElementById('room-code-input');
+    const code = ((input && input.value) || '').trim().toUpperCase();
+    roomModalUi.lookupCode = code;
+    roomModalUi.lookupRoomId = '';
+    if (!code) {
+      roomModalUi.lookupMessage = '초대 코드를 입력하세요.';
+      renderRoomModal();
+      return;
+    }
+    const room = getRoomByCode(code);
+    const user = getCurrentUser();
+    if (!room) {
+      roomModalUi.lookupMessage = `'${code}' 코드에 맞는 산악회 룸이 없습니다.`;
+    } else if (isUserInRoom(user, room.id)) {
+      roomModalUi.lookupMessage = `'${room.name}' 룸에 이미 참여 중입니다. 위 '내 산악회 룸'에서 전환하세요.`;
+    } else {
+      roomModalUi.lookupRoomId = room.id;
+      roomModalUi.lookupMessage = `'${room.name}' 룸을 찾았습니다.`;
+    }
+    renderRoomModal();
+  }
+
+  async function submitRoomJoin(roomId, inputId) {
+    if (roomJoinInFlight) return;
+    const user = getCurrentUser();
+    if (!user || user.userId === 'GUEST') { openAuthScreen(); return; }
+    const room = getRoomById(roomId);
+    if (!room) return showToast('산악회 룸을 찾을 수 없습니다.');
+    if (isUserInRoom(user, room.id)) return switchActiveRoom(room.id);
+
+    roomJoinInFlight = true;
+    try {
+      if (roomHasPassword(room)) {
+        const pwEl = inputId ? document.getElementById(inputId) : null;
+        const password = (pwEl && pwEl.value) || '';
+        if (!password) return showToast('입장 비밀번호를 입력하세요.');
+        let ok = false;
+        try { ok = await verifyPassword(password, room.passwordHash); } catch (err) { ok = false; }
+        if (!ok) {
+          if (pwEl) { pwEl.value = ''; pwEl.focus(); }
+          return showToast('입장 비밀번호가 맞지 않습니다.');
+        }
+        // 검증 중 원격 스냅샷이 갱신돼 비밀번호가 바뀌었을 수 있어 최신 해시로 다시 확인한다.
+        const liveRoom = getRoomById(room.id) || room;
+        if (roomHasPassword(liveRoom) && liveRoom.passwordHash !== room.passwordHash) {
+          let ok2 = false;
+          try { ok2 = await verifyPassword(password, liveRoom.passwordHash); } catch (err) { ok2 = false; }
+          if (!ok2) return showToast('입장 비밀번호가 변경되었습니다. 다시 시도해 주세요.');
+        }
+      }
+      const liveUser = state.users.find(u => u.userId === user.userId) || user;
+      if (!liveUser.roomIds || typeof liveUser.roomIds !== 'object' || Array.isArray(liveUser.roomIds)) liveUser.roomIds = {};
+      liveUser.roomIds[room.id] = true;
+      state.activeRoomId = room.id;
+      state.pendingInviteCode = '';
+      clearRoomCodeFromUrl();
+      saveSession();
+      renderAll();
+      closeModal('room-modal');
+      showToast(`'${room.name}' 산악회 룸에 입장했습니다!`);
+    } finally {
+      roomJoinInFlight = false;
+    }
+  }
+
+  async function createRoomFromModal() {
+    if (roomCreateInFlight) return;
+    const user = getCurrentUser();
+    if (!user || user.userId === 'GUEST') { openAuthScreen(); return; }
+    const nameEl = document.getElementById('new-room-name');
+    const pwEl = document.getElementById('new-room-pw');
+    const name = ((nameEl && nameEl.value) || '').trim();
+    const pw = (pwEl && pwEl.value) || '';
+    const usePw = pw.trim().length > 0;
+    if (name.length < 1 || name.length > ROOM_NAME_MAX) return showToast('산악회 이름은 1~40자로 입력하세요.');
+    if ((state.rooms || []).some(r => String(r.name || '').trim().toLowerCase() === name.toLowerCase())) {
+      return showToast('같은 이름의 산악회 룸이 이미 있습니다. 다른 이름을 입력하세요.');
+    }
+    if (usePw && pw.trim().length < 4) return showToast('입장 비밀번호는 4자 이상 입력하세요. (비워두면 공개 룸)');
+
+    roomCreateInFlight = true;
+    try {
+      let passwordHash = '';
+      if (usePw) passwordHash = await hashPassword(pw);
+      if (usePw && (!passwordHash || !String(passwordHash).startsWith('h2$'))) {
+        return showToast('비밀번호 암호화에 실패했습니다. https 연결에서 다시 시도해 주세요.');
+      }
+      const code = generateRoomCode();
+      const room = {
+        id: 'R-' + code,
+        code,
+        name,
+        ownerId: user.userId,
+        hasPassword: Boolean(passwordHash),
+        createdAt: new Date().toISOString()
+      };
+      if (passwordHash) room.passwordHash = passwordHash;
+      if (getRoomById(room.id)) return showToast('룸 코드가 겹쳤습니다. 다시 한 번 눌러 주세요.');
+      state.rooms = state.rooms || [];
+      state.rooms.push(room);
+      const liveUser = state.users.find(u => u.userId === user.userId) || user;
+      if (!liveUser.roomIds || typeof liveUser.roomIds !== 'object' || Array.isArray(liveUser.roomIds)) liveUser.roomIds = {};
+      liveUser.roomIds[room.id] = true;
+      state.activeRoomId = room.id;
+      state.pendingInviteCode = '';
+      clearRoomCodeFromUrl();
+      saveSession();
+      renderAll();
+      closeModal('room-modal');
+      showToast(`'${name}' 산악회 룸을 만들었습니다! 초대 코드 ${code} (${passwordHash ? '🔒 비밀번호 룸' : '🌐 공개 룸'})`);
+    } finally {
+      roomCreateInFlight = false;
+    }
+  }
+
+  /* ---------- 방장(owner) / 전체 운영자 룸 관리 ---------- */
+  function openRoomAdminModal(roomId) {
+    const room = getRoomById(roomId);
+    if (!room) return;
+    if (!canManageRoom(room)) return showToast('방장 또는 전체 운영자만 룸을 관리할 수 있습니다.');
+    roomAdminRoomId = room.id;
+    renderRoomAdminModal();
+    closeModal('room-modal');
+    document.getElementById('room-admin-modal').classList.add('open');
+  }
+
+  function closeRoomAdminModal() {
+    document.getElementById('room-admin-modal').classList.remove('open');
+    roomAdminRoomId = null;
+    openRoomModal();
+  }
+
+  function renderRoomAdminModal() {
+    const body = document.getElementById('room-admin-modal-body');
+    const room = getRoomById(roomAdminRoomId);
+    if (!body || !room) return;
+    const hasPw = roomHasPassword(room);
+    const members = state.users.filter(u => isUserInRoom(u, room.id));
+    const me = getCurrentUser();
+
+    body.innerHTML = `
+      <div class="card" style="background:linear-gradient(135deg,#0B2239,#163A5F);color:#fff;">
+        <div style="font-size:11px;color:#93C5FD;font-weight:800;">방장 관리 · ${roomLockLabel(room)}</div>
+        <div style="font-size:16px;font-weight:900;margin-top:2px;">${esc(room.name)}</div>
+        <div style="font-size:11.5px;color:#BFDBFE;margin-top:3px;">초대 코드 ${esc(room.code)} · 멤버 ${members.length}명</div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:13px;font-weight:800;margin-bottom:6px;">✏️ 룸 이름 수정</div>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="room-admin-name" class="form-control" maxlength="40" value="${esc(room.name)}" />
+          <button class="btn btn-primary btn-sm" style="flex-shrink:0;" onclick="saveRoomName()">저장</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:13px;font-weight:800;margin-bottom:6px;">🔒 입장 비밀번호 관리</div>
+        <div style="font-size:12px;color:var(--text-sub);margin-bottom:8px;">
+          ${hasPw ? '지금은 비밀번호를 아는 사람만 입장할 수 있는 <b>비밀번호 룸</b>입니다.' : '지금은 누구나 1클릭으로 입장하는 <b>공개 룸</b>입니다.'}
+        </div>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label" for="room-admin-new-pw">${hasPw ? '새 입장 비밀번호 (4자 이상)' : '입장 비밀번호 설정 (4자 이상)'}</label>
+          <input type="password" id="room-admin-new-pw" class="form-control" maxlength="30" placeholder="새 비밀번호 입력" />
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-emerald btn-sm" onclick="saveRoomPassword()">${hasPw ? '🔑 비밀번호 변경' : '🔒 비밀번호 설정'}</button>
+          ${hasPw ? `<button class="btn btn-danger-soft btn-sm" onclick="removeRoomPassword()">🔓 비밀번호 해제 (공개 룸 전환)</button>` : ''}
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:13px;font-weight:800;margin-bottom:6px;">👥 룸 멤버 (${members.length}명)</div>
+        ${members.length ? members.map(u => {
+          const isOwner = u.userId === room.ownerId;
+          const isMe = me && u.userId === me.userId;
+          return `<div class="room-admin-member">
+            <div style="min-width:0;">
+              <div style="font-size:13px;font-weight:800;">${esc(u.name)} ${isOwner ? '<span class="badge badge-amber">방장</span>' : ''} ${isMe ? '<span class="badge badge-green">나</span>' : ''}</div>
+              <div style="font-size:11px;color:var(--text-sub);">${esc(getRegionName(u.region || 'SEOUL'))}</div>
+            </div>
+            ${isOwner ? '' : `<button class="btn btn-danger-soft btn-sm" style="flex-shrink:0;" onclick="removeMemberFromRoom('${esc(u.userId)}')">내보내기</button>`}
+          </div>`;
+        }).join('') : '<div style="font-size:12px;color:var(--text-sub);">룸 멤버가 없습니다.</div>'}
+      </div>
+    `;
+  }
+
+  function saveRoomName() {
+    const room = getRoomById(roomAdminRoomId);
+    if (!room) return;
+    if (!canManageRoom(room)) return showToast('방장 또는 전체 운영자만 룸을 관리할 수 있습니다.');
+    const el = document.getElementById('room-admin-name');
+    const name = ((el && el.value) || '').trim();
+    if (name.length < 1 || name.length > ROOM_NAME_MAX) return showToast('산악회 이름은 1~40자로 입력하세요.');
+    if (state.rooms.some(r => r.id !== room.id && String(r.name || '').trim().toLowerCase() === name.toLowerCase())) {
+      return showToast('같은 이름의 산악회 룸이 이미 있습니다.');
+    }
+    room.name = name;
+    renderAll();
+    renderRoomAdminModal();
+    showToast(`룸 이름이 '${esc(name)}'(으)로 변경되었습니다.`);
+  }
+
+  async function saveRoomPassword() {
+    if (roomPwSaveInFlight) return;
+    const room = getRoomById(roomAdminRoomId);
+    if (!room) return;
+    if (!canManageRoom(room)) return showToast('방장 또는 전체 운영자만 룸을 관리할 수 있습니다.');
+    const el = document.getElementById('room-admin-new-pw');
+    const pw = (el && el.value) || '';
+    if (pw.trim().length < 4) return showToast('입장 비밀번호는 4자 이상 입력하세요.');
+    roomPwSaveInFlight = true;
+    try {
+      const hash = await hashPassword(pw);
+      if (!hash || !String(hash).startsWith('h2$')) {
+        return showToast('비밀번호 암호화에 실패했습니다. https 연결에서 다시 시도해 주세요.');
+      }
+      const liveRoom = getRoomById(room.id) || room;
+      liveRoom.passwordHash = hash;
+      liveRoom.hasPassword = true;
+      renderAll();
+      renderRoomAdminModal();
+      showToast('입장 비밀번호가 설정되었습니다. 이제 비밀번호를 아는 사람만 입장할 수 있습니다.');
+    } finally {
+      roomPwSaveInFlight = false;
+    }
+  }
+
+  function removeRoomPassword() {
+    const room = getRoomById(roomAdminRoomId);
+    if (!room) return;
+    if (!canManageRoom(room)) return showToast('방장 또는 전체 운영자만 룸을 관리할 수 있습니다.');
+    if (!roomHasPassword(room)) return showToast('이미 공개 룸입니다.');
+    if (!window.confirm(`'${room.name}' 룸의 입장 비밀번호를 해제하면 누구나 이 룸에 입장할 수 있게 됩니다. 계속할까요?`)) return;
+    const liveRoom = getRoomById(room.id) || room;
+    delete liveRoom.passwordHash;
+    liveRoom.hasPassword = false;
+    renderAll();
+    renderRoomAdminModal();
+    showToast('입장 비밀번호를 해제했습니다. 이제 공개 룸입니다.');
+  }
+
+  function removeMemberFromRoom(uid) {
+    const room = getRoomById(roomAdminRoomId);
+    if (!room) return;
+    if (!canManageRoom(room)) return showToast('방장 또는 전체 운영자만 룸을 관리할 수 있습니다.');
+    if (uid === room.ownerId) return showToast('방장은 내보낼 수 없습니다.');
+    const target = state.users.find(u => u.userId === uid);
+    if (!target || !isUserInRoom(target, room.id)) return;
+    if (!window.confirm(`'${target.name}' 님을 '${room.name}' 룸에서 내보낼까요?\n내보낸 회원은 다시 입장하기 전까지 이 룸의 차량·일정을 볼 수 없습니다.`)) return;
+    if (!target.roomIds || typeof target.roomIds !== 'object' || Array.isArray(target.roomIds)) target.roomIds = {};
+    delete target.roomIds[room.id];
+    normalizeActiveRoomForUser();
+    renderAll();
+    renderRoomAdminModal();
+    showToast(`'${esc(target.name)}' 님을 룸에서 내보냈습니다.`);
+  }
+
   /* ================= 5. RENDER HEADER & NAVIGATION ================= */
+  // 상단 룸 칩 1개: 로그인한 상태에서 현재 산악회 룸 이름을 보여 주고, 누르면 룸 모달이 열린다.
+  function renderRoomChip() {
+    const row = document.getElementById('header-room-row');
+    const iconEl = document.getElementById('header-room-icon');
+    const nameEl = document.getElementById('header-room-name');
+    const chip = document.getElementById('header-room-chip');
+    if (!row || !nameEl || !chip) return;
+    const user = getCurrentUser();
+    const loggedIn = Boolean(user && user.userId !== 'GUEST');
+    if (!loggedIn) { row.style.display = 'none'; return; }
+    row.style.display = 'block';
+    const room = getActiveRoom();
+    if (room) {
+      const locked = roomHasPassword(room);
+      if (iconEl) iconEl.textContent = locked ? '🔒' : '🏔️';
+      nameEl.textContent = room.name || '산악회 룸';
+      chip.classList.toggle('locked', locked);
+    } else {
+      if (iconEl) iconEl.textContent = '🏔️';
+      nameEl.textContent = '룸 선택 · 참여하기';
+      chip.classList.remove('locked');
+    }
+  }
+
   function renderHeader() {
     const user = getCurrentUser();
     renderSocialSessionBadge();
+    renderRoomChip();
 
     document.getElementById('header-room-summary').textContent =
       `거점: ${esc(getRegionName(user.region))}`;
 
-    const myRideIds = state.rides.filter(r => r.driverId === user.userId).map(r => r.rideId);
+    const myRideIds = roomScopedRides().filter(r => r.driverId === user.userId).map(r => r.rideId);
     const pendingCount = state.requests.filter(req => myRideIds.includes(req.rideId) && req.status === 'PENDING').length;
 
     const badge = document.getElementById('header-pending-badge');
@@ -2623,8 +3425,10 @@
     `;
   }
 
-  // 단톡방 공유용 텍스트 (산 이름, 날짜·요일, 출발 시간, 경유지, 1인 정산금, 잔여 좌석, 링크)
+  // 단톡방 공유용 텍스트 (산악회 룸 이름, 산 이름, 날짜·요일, 출발 시간, 경유지, 1인 정산금, 잔여 좌석, 룸 초대 링크)
+  // 비밀번호 룸이어도 입장 비밀번호 평문은 절대 넣지 않고 안내 문구만 넣는다.
   function buildShareText(ride) {
+    const room = getRoomById(ride.roomId || state.activeRoomId);
     const approved = getApprovedRequests(ride.rideId);
     const totalSeats = Number(ride.totalSeats) || 0;
     const remaining = Math.max(totalSeats - approved.length, 0);
@@ -2635,14 +3439,20 @@
       ? wps.map(wp => `${wp.seq}차${wp.time ? ' ' + wp.time : ''} ${wp.place}`).join(' → ')
       : '미정';
     const lines = [
-      `⛰️ 산타요 합차 · ${ride.mountainName}${ride.category ? ` (${ride.category})` : ''}`,
+      `⛰️ 산타요 합차 · ${ride.mountainName}${ride.category ? ` (${ride.category})` : ''}`
+    ];
+    if (room) {
+      lines.push(`🏔️ 산악회: ${room.name}${roomHasPassword(room) ? ' 🔒' : ''}`);
+    }
+    lines.push(
       `📅 ${formatDateWithWeekday(ride.date)}`,
       `⏰ 출발 ${startTime}`,
       `📍 경유지: ${wpText}`,
       `💰 1인 정산금 ${(Number(ride.fare) || 0).toLocaleString()}원 (Zone ${ride.zone})`,
       `🪑 잔여 좌석 ${remaining}석 / 총 ${totalSeats}석`,
-      `👉 합차 신청하기: ${SHARE_APP_LINK}`
-    ];
+      `👉 합차 신청하기: ${buildRoomInviteLink(room)}`
+    );
+    if (room && roomHasPassword(room)) lines.push('🔒 입장 비밀번호는 모임장에게 문의하세요.');
     if (isRideCompleted(ride)) lines.splice(1, 0, '✅ 산행 완료된 일정');
     else if (isRidePast(ride)) lines.splice(1, 0, '⌛ 종료된 일정');
     return lines.join('\n');
@@ -2736,8 +3546,17 @@
       return;
     }
 
-    // 내가 운전자이거나, 탑승 확정(APPROVED)된 합차 일정만 모은다.
-    const myItems = state.rides.map(ride => {
+    const activeRoom = getActiveRoom();
+    if (!activeRoom) {
+      el.innerHTML = `<div class="card" style="text-align:center;color:var(--text-sub);font-size:12.5px;padding:18px;">
+        🏔️ 아직 선택된 산악회 룸이 없습니다.<br/>룸에 참여하거나 새 룸을 만들면 이곳에 내 합차 일정이 모입니다.
+        <div style="margin-top:9px;"><button class="btn btn-primary btn-sm" onclick="openRoomModal()">룸 선택 · 참여 · 만들기</button></div>
+      </div>`;
+      return;
+    }
+
+    // 내가 운전자이거나, 탑승 확정(APPROVED)된 합차 일정만 — 현재 선택된 산악회 룸 안에서만 모은다.
+    const myItems = roomScopedRides().map(ride => {
       const isDriver = ride.driverId === user.userId;
       const myReq = state.requests.find(q =>
         q.rideId === ride.rideId && q.passengerId === user.userId && q.status === 'APPROVED');
@@ -2834,13 +3653,27 @@
   function renderExplore() {
     const user = getCurrentUser();
     const container = document.getElementById('ride-feed-list');
-    const all = state.rides.filter(r => state.categoryFilter === 'ALL' || r.category === state.categoryFilter);
+    const activeRoom = getActiveRoom();
+    if (!activeRoom) {
+      const loggedIn = Boolean(user && user.userId !== 'GUEST');
+      container.innerHTML = `<div class="card" style="text-align:center;color:var(--text-sub);padding:24px;">
+        <div style="font-size:13.5px;font-weight:900;color:var(--text);margin-bottom:6px;">🏔️ 산악회 룸을 먼저 선택해 주세요</div>
+        ${loggedIn
+          ? '지금 선택한 산악회 룸의 합차만 따로 보여 드립니다.<br/>공개 룸에 입장하거나 새 룸을 만들어 바로 시작하세요.'
+          : '로그인하면 참여 중인 산악회 룸의 합차만 모아서 보여 드립니다.'}
+        <div style="margin-top:10px;">
+          <button class="btn btn-primary btn-sm" onclick="${loggedIn ? 'openRoomModal()' : 'openAuthScreen()'}">${loggedIn ? '룸 선택 · 참여 · 만들기' : '로그인 · 가입'}</button>
+        </div>
+      </div>`;
+      return;
+    }
+    const all = roomScopedRides().filter(r => state.categoryFilter === 'ALL' || r.category === state.categoryFilter);
     const byDateAsc = (a, b) => String(a.date || '').localeCompare(String(b.date || ''));
     const activeList = all.filter(r => !isRidePast(r)).sort(byDateAsc);
     const pastList = all.filter(r => isRidePast(r)).sort((a, b) => byDateAsc(b, a));
 
     if (!all.length) {
-      container.innerHTML = `<div class="card" style="text-align:center;color:var(--text-sub);padding:28px;">해당 분류의 모집 차량이 없습니다.</div>`;
+      container.innerHTML = `<div class="card" style="text-align:center;color:var(--text-sub);padding:28px;">'${esc(activeRoom.name)}' 산악회 룸에 해당 분류의 모집 차량이 없습니다.</div>`;
       return;
     }
 
@@ -2848,7 +3681,7 @@
     if (activeList.length) {
       html += activeList.map(ride => renderRideCard(ride, user)).join('');
     } else {
-      html += `<div class="card" style="text-align:center;color:var(--text-sub);padding:22px;">진행 중인 모집 차량이 없습니다.</div>`;
+      html += `<div class="card" style="text-align:center;color:var(--text-sub);padding:22px;">'${esc(activeRoom.name)}' 룸에 진행 중인 모집 차량이 없습니다.</div>`;
     }
 
     if (pastList.length) {
@@ -3056,6 +3889,11 @@
   // 합차 요청에는 별도 코멘트/메모를 받지 않는다. (요청 생성 시 빈 문자열로 저장)
   function submitJoinRequest(rideId) {
     const user = getCurrentUser();
+    const ride = state.rides.find(r => r.rideId === rideId);
+    const activeRoom = getActiveRoom();
+    if (!ride || !activeRoom || ride.roomId !== activeRoom.id) {
+      return showToast('지금 선택된 산악회 룸의 차량만 신청할 수 있습니다.');
+    }
     const checked = document.querySelector('input[name="join-wp-seq"]:checked');
     const wpSeq = checked ? Number(checked.value) : 1;
     const note = '';
@@ -3063,6 +3901,7 @@
     state.requests.push({
       reqId: 'REQ-' + Date.now(),
       rideId,
+      roomId: ride.roomId,
       passengerId: user.userId,
       waypointSeq: wpSeq,
       tripType: 'ROUND',
@@ -3090,6 +3929,7 @@
       state.settlements.push({
         settleId: 'SET-' + Date.now(),
         rideId: ride.rideId,
+        roomId: ride.roomId || null,
         reqId: req.reqId,
         driverId: ride.driverId,
         passengerId: req.passengerId,
@@ -3227,6 +4067,12 @@
 
   function submitNewRide() {
     const user = getCurrentUser();
+    const activeRoom = getActiveRoom();
+    if (!activeRoom) {
+      showToast('먼저 산악회 룸에 참여하거나 새 룸을 만들어 주세요.');
+      openRoomModal();
+      return;
+    }
     const mtnName = document.getElementById('reg-mtn-name').value.trim();
     const originRegion = document.getElementById('reg-origin-region').value;
     const destRegion = document.getElementById('reg-dest-region').value;
@@ -3247,7 +4093,7 @@
 
     state.rides.unshift({
       rideId: 'RIDE-' + Date.now(),
-      roomId: null,
+      roomId: activeRoom.id,
       driverId: user.userId,
       category: state.selectedDestCategory,
       mountainName: mtnName,
@@ -3267,7 +4113,7 @@
     });
 
     switchMainTab('explore');
-    showToast(`${esc(mtnName)} 합차 차량이 등록되었습니다!`);
+    showToast(`${esc(mtnName)} 합차 차량이 '${esc(activeRoom.name)}' 룸에 등록되었습니다!`);
   }
 
   /* ================= 9. TAB 3: MY TRIPS & ROOM MAPPING ================= */
@@ -3281,11 +4127,15 @@
   function renderMyTab() {
     const user = getCurrentUser();
     renderMyDashboard();
-    document.getElementById('my-profile-title').textContent = `${esc(user.name)} (${user.userId}) · ${esc(getRegionName(user.region))}`;
+    const activeRoom = getActiveRoom();
+    document.getElementById('my-profile-title').textContent = activeRoom
+      ? `${user.name} · ${activeRoom.name}`
+      : `${user.name} (${user.userId}) · ${getRegionName(user.region)}`;
 
     const container = document.getElementById('my-requests-container');
+    const scopedRides = roomScopedRides();
     if (state.mySubTab === 'received') {
-      const myRides = state.rides.filter(r => r.driverId === user.userId);
+      const myRides = scopedRides.filter(r => r.driverId === user.userId);
       const myRideIds = myRides.map(r => r.rideId);
       const received = state.requests.filter(q => myRideIds.includes(q.rideId) && q.status !== 'CANCELLED');
       if (!received.length) {
@@ -3293,7 +4143,7 @@
         return;
       }
       container.innerHTML = received.map(q => {
-        const ride = state.rides.find(r => r.rideId === q.rideId);
+        const ride = scopedRides.find(r => r.rideId === q.rideId);
         const p = getUserById(q.passengerId);
         const wp = ride.waypoints.find(w => w.seq === q.waypointSeq);
         return `
@@ -3314,13 +4164,14 @@
         `;
       }).join('');
     } else {
-      const sent = state.requests.filter(q => q.passengerId === user.userId && q.status !== 'CANCELLED');
+      const scopedRideIds = new Set(scopedRides.map(r => r.rideId));
+      const sent = state.requests.filter(q => q.passengerId === user.userId && q.status !== 'CANCELLED' && scopedRideIds.has(q.rideId));
       if (!sent.length) {
         container.innerHTML = `<div class="card" style="text-align:center;color:var(--text-sub);">신청한 합차 내역이 없습니다.</div>`;
         return;
       }
       container.innerHTML = sent.map(q => {
-        const ride = state.rides.find(r => r.rideId === q.rideId);
+        const ride = scopedRides.find(r => r.rideId === q.rideId);
         const d = getUserById(ride.driverId);
         const wp = ride.waypoints.find(w => w.seq === q.waypointSeq);
         return `
@@ -3342,7 +4193,9 @@
   function renderSettlements() {
     const user = getCurrentUser();
     const el = document.getElementById('settlement-list');
-    const mySettles = state.settlements.filter(s => s.driverId === user.userId || s.passengerId === user.userId);
+    const scopedRideIds = new Set(roomScopedRides().map(r => r.rideId));
+    const mySettles = state.settlements.filter(s =>
+      (s.driverId === user.userId || s.passengerId === user.userId) && scopedRideIds.has(s.rideId));
 
     if (!mySettles.length) {
       el.innerHTML = `<div class="card" style="text-align:center;color:var(--text-sub);padding:26px;">탑승 확정된 정산 내역이 없습니다.</div>`;
@@ -3720,6 +4573,8 @@
           const rideCount = state.rides.filter(r => r.driverId === u.userId).length;
           const email = (u.social && u.social.email) || u.email || '이메일 미제공';
           const providerText = u.provider === 'NAVER' ? '네이버' : (u.provider === 'KAKAO' ? '카카오' : '간편(닉네임)');
+          const userRooms = (state.rooms || []).filter(r => isUserInRoom(u, r.id));
+          const roomsText = userRooms.length ? userRooms.map(r => r.name).join(', ') : '없음';
           return `
             <div style="border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
@@ -3729,7 +4584,8 @@
                   </div>
                   <div style="font-size:11.5px;color:var(--text-sub);margin-top:3px;line-height:1.45;">
                     • 연락처: <b>${esc(u.phone || '미등록')}</b> · 거점: ${esc(getRegionName(u.region || 'SEOUL'))}<br/>
-                    • 계정: ${esc(email)} · 등록 차량 ${rideCount}건
+                    • 계정: ${esc(email)} · 등록 차량 ${rideCount}건<br/>
+                    • 소속 산악회 룸: ${esc(roomsText)}
                   </div>
                 </div>
                 ${isMe ? '' : `<button class="btn btn-danger-soft btn-sm" style="flex-shrink:0;" onclick="kickMember('${esc(u.userId)}')">강제 탈퇴</button>`}
@@ -3908,6 +4764,7 @@
 
   window.addEventListener('DOMContentLoaded', () => {
     loadSession();
+    state.pendingInviteCode = readRoomCodeFromUrl();
     initCloud();
     setupDynamicPwa();
     populateRegionSelects();
@@ -3937,9 +4794,21 @@
       );
       if (!hasValidUser) {
         state.currentUserId = 'GUEST';
+        state.activeRoomId = null;
         saveSession();
         renderSocialSessionBadge();
         openAuthScreen();
+        return;
+      }
+      normalizeActiveRoomForUser();
+      saveSession();
+      renderAll();
+      // ① ?room=코드 초대 링크로 들어온 경우 → 바로 룸 입장/비밀번호 안내
+      if (handlePendingInviteIfAny()) return;
+      // ② 새로 가입한 회원처럼 소속된 룸이 없으면 → 룸 선택/생성 모달로 안내
+      const user = getCurrentUser();
+      if (user && user.userId !== 'GUEST' && !getMyRooms(user).length) {
+        openRoomModal();
       }
     });
   });
